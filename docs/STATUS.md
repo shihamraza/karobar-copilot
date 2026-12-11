@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Fri 11 Dec, evening — C: history seed + analytics + daily summary done (102 tests)
+**Last updated:** Fri 11 Dec, late evening — A: parser hardened, Bedrock (Nova) fallback ready, demo chat threads, Windows fix (114 tests)
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -13,7 +13,7 @@
 | Chat bot (Urdu/English, parsing, confirm, escalations) | A | ✅ Done in mock mode |
 | Orders, approvals, notifications API | A | ✅ Done |
 | Inventory, capacity (base version) | A → C | ✅ Base done; C to extend |
-| Tests | A, C | ✅ 102 passing |
+| Tests | A, C | ✅ 114 passing |
 | Frontend (all screens) | B | ⏳ Not started |
 | 60-day demo history seed | C | ✅ Done (`seed/history.py`) |
 | Finance, dashboard, insights, production schedule, daily summary | C | ✅ Done (`services/analytics.py`, `jobs/extra.py`) |
@@ -65,17 +65,23 @@ Run all tests: `powershell -File dev.ps1 test`
 - Approval queue: status updates, rider messages and proactive messages are sent only after approval (tested)
 - WhatsApp webhook code (Twilio + Meta) with signature checks and duplicate protection
 - Owner login PIN, staff PIN, bot decision log (`GET /api/debug/decisions`)
+- Parser hardened on a second, harder set (texting shorthand, "2kg", "x2", sloppy Urdu script): **24/25**, plus 33/33 on the first set and 12/12 intents. Both sets run in `tests/test_accuracy.py`
+- Bedrock is used as a backup: rules first, and Amazon Nova only when the rules are unsure. Tested with a fake client (fenced JSON, one retry, errors → rules). Live check: `python -m app.aws.check`
+- Demo chat threads in English, Roman Urdu and Urdu script (inbox has an open photo escalation and a paused thread)
+- Fixed on C's branch: production schedule crashed on Windows (`%-I`); bot now says "that time has already passed"
 
 **Mocked or untested**
-- Bedrock: code written, never run against real AWS (falls back to the rule parser)
+- Bedrock: never run against real AWS (no credentials yet). Needs `BEDROCK_MODEL_ID` from the console
 - WhatsApp: never sent or received a real message
 - Voice notes: mock transcript only
 
 **Next**
-1. Harden the parser on 10–15 unseen messages. **B or C: please write some the way real customers type and send them to Shiham.**
-2. Live Bedrock test once C has access
-3. Live WhatsApp test if C gets a Twilio sandbox
-4. Fix backend bugs B finds while wiring screens
+1. Live Bedrock test as soon as there are credentials + a Nova model ID (`python -m app.aws.check`)
+2. Live WhatsApp test only if someone gets a Twilio sandbox (optional; the simulator is the demo path)
+3. Fix backend bugs B finds while wiring screens
+4. Still welcome: real-style customer messages from B or C to add to the test set
+
+**Demo tip:** run "Reset demo data" on the morning of the demo so "today/kal" line up with the seeded history (today's bakery capacity is seeded as full, which is useful for the capacity demo).
 
 ## Person B: frontend
 

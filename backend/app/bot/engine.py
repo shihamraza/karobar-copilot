@@ -260,50 +260,65 @@ def _catalog(ctx: Ctx) -> list[Product]:
     return list(ctx.db.scalars(select(Product).where(Product.active.is_(True), Product.business_id == ctx.biz.id)))
 
 
+def _rules_unsure(intent: str, pr: ParseResult, stage: str, asking: str | None = None) -> bool:
+    """When to ask Bedrock: only for order-like messages the rule parser could not fully read."""
+    if stage == "collecting" and asking in ("items", "change", "qty") and not pr.items:
+        return intent not in ("confirm_yes", "confirm_no", "cancel_order", "language_switch")
+    if intent in ("new_order", "add_to_order", "change_order"):
+        return (not pr.items or bool(pr.unknown_items) or pr.confidence < 0.85
+                or any(i.qty is None for i in pr.items))
+    return intent == "other" and stage == "idle"
+
+
 def analyze(ctx: Ctx, text: str) -> Analysis:
+    """Rules first (fast, free, deterministic); Bedrock only when the rules are unsure
+    (DECISIONS #26). Bedrock output is schema-validated; any failure keeps the rules result."""
     products = _catalog(ctx)
     now = local_now(ctx.biz)
     expecting = ctx.state.get("asking")
+    stage = ctx.state.get("stage", "idle")
     open_order = order_svc.latest_active_order(ctx.db, ctx.customer.id) is not None
 
-    br = get_bedrock()
-    if br.available:
-        cat = [{"id": p.id, "name": p.name, "unit": p.unit, "variants": [v.get("name") for v in p.variants or []],
-                "aliases": (p.aliases or {}).get("roman", [])[:4] + (p.aliases or {}).get("ur", [])[:2]} for p in products]
-        context = f"stage={ctx.state.get('stage', 'idle')}; bot is asking for: {expecting or 'nothing'}"
-        out = br.parse_message(text, cat, now.replace(tzinfo=None).isoformat(timespec="minutes"), context)
-        if out is not None:
-            ids = {p.id: p for p in products}
-            pr = ParseResult(
-                items=[ParsedItem(i.product_id, ids[i.product_id].name, i.qty, i.variant, i.notes)
-                       for i in out.items if i.product_id in ids],
-                unknown_items=out.unknown_items + [f"#{i.product_id}" for i in out.items if i.product_id not in ids],
-                fulfilment=out.fulfilment, address=out.address, table_number=out.table_number,
-                message_on_cake=out.message_on_cake, notes=out.notes, confidence=out.confidence,
-            )
-            if out.deadline_local:
-                try:
-                    d = datetime.fromisoformat(out.deadline_local)
-                    pr.deadline = d.replace(tzinfo=tz(ctx.biz)) if d.tzinfo is None else d.astimezone(tz(ctx.biz))
-                    pr.deadline_has_time = True
-                except ValueError:
-                    pass
-            # cross-check numbers/times with the deterministic parser when the model is unsure
-            rules = parse_order(text, catalog_from_products(products), now, ctx.biz.opening_hour, ctx.biz.closing_hour, expecting)
-            if not pr.deadline and rules.deadline:
-                pr.deadline, pr.deadline_has_time = rules.deadline, rules.deadline_has_time
-            if not pr.address and rules.address:
-                pr.address = rules.address
-            intent = out.intent
-            if intent == "other":
-                intent = intent_mod.detect_intent(text, bool(pr.items), open_order)
-            return Analysis(intent, pr, "bedrock", pr.confidence)
-        ctx.decision.append(f"bedrock unavailable/invalid -> rules ({br.last_error or 'mock'})")
+    rules = parse_order(text, catalog_from_products(products), now, ctx.biz.opening_hour, ctx.biz.closing_hour, expecting)
+    intent = intent_mod.detect_intent(text, bool(rules.items), open_order)
+    conf = rules.confidence if rules.items else (0.9 if intent not in ("other", "new_order") else 0.3)
+    result = Analysis(intent, rules, "rules", conf)
 
-    pr = parse_order(text, catalog_from_products(products), now, ctx.biz.opening_hour, ctx.biz.closing_hour, expecting)
-    intent = intent_mod.detect_intent(text, bool(pr.items), open_order)
-    conf = pr.confidence if pr.items else (0.9 if intent not in ("other", "new_order") else 0.3)
-    return Analysis(intent, pr, "rules", conf)
+    br = get_bedrock()
+    if not (br.available and _rules_unsure(intent, rules, stage, expecting)):
+        return result
+    cat = [{"id": p.id, "name": p.name, "unit": p.unit, "variants": [v.get("name") for v in p.variants or []],
+            "aliases": (p.aliases or {}).get("roman", [])[:4] + (p.aliases or {}).get("ur", [])[:2]} for p in products]
+    context = f"stage={stage}; bot is asking for: {expecting or 'nothing'}"
+    out = br.parse_message(text, cat, now.replace(tzinfo=None).isoformat(timespec="minutes"), context)
+    if out is None:
+        ctx.decision.append(f"bedrock failed -> rules ({br.last_error or 'unknown'})")
+        return result
+    ids = {p.id: p for p in products}
+    pr = ParseResult(
+        items=[ParsedItem(i.product_id, ids[i.product_id].name, i.qty, i.variant, i.notes)
+               for i in out.items if i.product_id in ids],
+        unknown_items=out.unknown_items + [f"#{i.product_id}" for i in out.items if i.product_id not in ids],
+        fulfilment=out.fulfilment or rules.fulfilment, address=out.address or rules.address,
+        table_number=out.table_number or rules.table_number,
+        message_on_cake=out.message_on_cake or rules.message_on_cake, notes=out.notes or rules.notes,
+        confidence=out.confidence,
+    )
+    if out.deadline_local:
+        try:
+            d = datetime.fromisoformat(out.deadline_local)
+            pr.deadline = d.replace(tzinfo=tz(ctx.biz)) if d.tzinfo is None else d.astimezone(tz(ctx.biz))
+            pr.deadline_has_time = True
+        except ValueError:
+            pass
+    if not pr.deadline and rules.deadline:  # deterministic times beat the model
+        pr.deadline, pr.deadline_has_time = rules.deadline, rules.deadline_has_time
+    if len(pr.items) < len(rules.items):  # the model lost items the rules found: keep the rules
+        ctx.decision.append("bedrock returned fewer items than rules -> rules")
+        return result
+    b_intent = out.intent if out.intent != "other" else intent_mod.detect_intent(text, bool(pr.items), open_order)
+    ctx.decision.append("rules unsure -> bedrock")
+    return Analysis(b_intent, pr, "bedrock", pr.confidence)
 
 
 # =============================================================================== dispatcher

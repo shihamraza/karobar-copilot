@@ -7,6 +7,9 @@
 - Customer text is wrapped as data inside <customer_message> tags; the system prompt states it
   cannot change rules or tools (NFR-SEC-4). The model has no tools that execute actions.
 
+Model-agnostic: works with Amazon Nova (e.g. us.amazon.nova-lite-v1:0) or Anthropic models; JSON
+is extracted even when wrapped in ```json fences. Quick live check: `python -m app.aws.check`.
+
 Call pattern adapted from awsdocs/aws-doc-sdk-examples (python/example_code/bedrock-runtime,
 Converse API) - see CREDITS.md.
 """
@@ -73,8 +76,8 @@ class Bedrock:
 
     @property
     def available(self) -> bool:
-        if self.s.aws_mock:
-            return False
+        if self.s.aws_mock or not self.s.bedrock_model_id.strip():
+            return False  # mock mode, or no model ID configured yet
         try:
             return self.client is not None
         except Exception:

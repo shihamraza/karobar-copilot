@@ -143,7 +143,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | ID | Status | Where |
 |---|---|---|
 | UI-1..5 | todo (B) | |
-| SI-1 | mocked (code ready) | `aws/bedrock.py` |
+| SI-1 | mocked; rules-first, Nova when unsure; fake-client tests; live check `python -m app.aws.check` | `aws/bedrock.py`, `tests/test_bedrock.py` |
 | SI-2 | done (mock local folder; `POST /api/media` upload) | `aws/s3.py`, `routers/admin.py::upload_media` |
 | SI-3 | mocked | `aws/transcribe.py` |
 | SI-4 | mocked | `aws/rekognition.py` |
@@ -166,7 +166,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | NFR-REL-2 | done | every external call try/except → fallback/escalation |
 | NFR-REL-3 | done | `Message.provider_message_id` unique + check |
 | NFR-REL-4 | done | confirm + stock deduction in one session commit |
-| NFR-AI-1 | done: 100% (33/33) on our set; validate with unseen messages | `tests/test_accuracy.py` |
+| NFR-AI-1 | done: 33/33 first set, 24/25 harder set, 12/12 intents | `tests/test_accuracy.py` |
 | NFR-AI-2 | done | templates + DB values only |
 | NFR-AI-3 | done | Order stays `new` until "yes" |
 | NFR-AI-4 | done | Pydantic schema, retry once, fallback |
