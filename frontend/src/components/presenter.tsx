@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 // Presenter mode: walks the 3-minute demo script across screens with one short coach card per step.
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -35,7 +36,7 @@ export function Presenter() {
       <button type="button" onClick={() => (step === null ? go(0) : setStep(null))} aria-pressed={step !== null} className={cn("hidden h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold shadow-xs lg:inline-flex", step !== null ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-accent")}>
         <Presentation className="size-4" /> {step !== null ? "Presenting" : "Present"}
       </button>
-      {cur && step !== null ? (
+      {cur && step !== null ? createPortal(
         <aside role="dialog" aria-label="Presenter notes" style={{ position: "fixed" }} className="sticky tape bottom-20 left-4 z-40 w-[min(26rem,calc(100vw-2rem))] bg-note-yellow p-4 text-note-ink shadow-[var(--shadow-lift)] lg:bottom-6 lg:left-[17rem]">
           <div className="flex items-start justify-between gap-2">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em]">Step {step + 1} of {STEPS.length}{cur.ac ? ` · ${cur.ac}` : ""}</p>
@@ -49,8 +50,7 @@ export function Presenter() {
             {step < STEPS.length - 1 ? <Button size="sm" onClick={() => go(step + 1)}>Next <ChevronRight /></Button> : <Button size="sm" onClick={() => setStep(null)}>Finish</Button>}
             {step === 0 ? <Button size="sm" variant="ghost" className="ml-auto" onClick={() => { if (window.confirm("Reset the demo data before presenting?")) resetDemo(); }}><RotateCcw /> Reset demo</Button> : null}
           </div>
-        </aside>
-      ) : null}
+        </aside>, document.body) : null}
     </>
   );
 }
