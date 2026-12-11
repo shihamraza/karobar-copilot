@@ -1,0 +1,5 @@
+# Optional: on-box voice-note transcription (STT_PROVIDER=local, FR-BOT-16/AC-8).
+# Install only on the host that will transcribe: `pip install -r requirements-local-stt.txt`.
+# Pulls in CTranslate2 + PyAV (bundled ffmpeg). The Whisper model (WHISPER_LOCAL_MODEL) downloads
+# on first use — pre-download it on the demo/host machine so it isn't fetched live.
+faster-whisper>=1.0

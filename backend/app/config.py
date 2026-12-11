@@ -33,6 +33,19 @@ class Settings(BaseSettings):
     transcribe_language_codes: str = "en-US"  # Transcribe has no Urdu; voice notes are English-only
     rekognition_min_interval_s: float = 2.0
 
+    # Speech-to-text for voice notes (FR-BOT-16, AC-8). Live engine runs only when aws_mock=false;
+    # mock mode uses a sidecar .txt next to the audio so offline demos stay scriptable.
+    stt_provider: str = "local"  # local (on-box Whisper, no key) | groq (hosted Whisper) | aws (Transcribe, English-only)
+    groq_api_key: str = ""  # from https://console.groq.com/keys — kept out of the repo, like AWS creds
+    groq_whisper_model: str = "whisper-large-v3"  # multilingual incl. Urdu; -turbo is cheaper/faster
+    groq_whisper_language: str = ""  # ISO-639-1 hint (e.g. "ur", "en"); empty = Whisper auto-detects
+    # Local Whisper via faster-whisper (no key, offline after a one-time model download). Runs on the
+    # backend host, so size the instance for it. See backend/requirements-local-stt.txt.
+    whisper_local_model: str = "small"  # multilingual (Urdu+English+code-switch); "medium" = better Urdu, slower
+    whisper_local_device: str = "cpu"  # cpu | cuda
+    whisper_local_compute_type: str = "int8"  # int8 (CPU) | float16 (GPU)
+    whisper_local_language: str = ""  # ISO-639-1 hint; empty = auto-detect
+
     # Messaging
     whatsapp_enabled: bool = False
     whatsapp_mock: bool = True
