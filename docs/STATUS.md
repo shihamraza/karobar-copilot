@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Sat 12 Dec, ~02:40 — A: remaining backend [S]/[C] items done (at-risk orders, bakery fields, stock shortages, seasonal demand, menu-photo catalog draft, reservations). **187 tests pass.** New endpoints listed in `API.md`.
+**Last updated:** Sat 12 Dec, ~02:45 — A: remaining backend [S]/[C] items done (at-risk orders, bakery fields, stock shortages, seasonal demand, menu-photo catalog draft, reservations; new endpoints in `API.md`). C: outbound catalog photos, and voice notes now transcribe in **Urdu + English** via Whisper (`STT_PROVIDER=local` default, no key; was Amazon Transcribe, English-only/blocked). **199 tests pass.**
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -13,12 +13,12 @@
 | Chat bot (Urdu/English, parsing, confirm, escalations) | A | ✅ Done in mock mode |
 | Orders, approvals, notifications API | A | ✅ Done |
 | Inventory, capacity (base version) | A → C | ✅ Base done; C to extend |
-| Tests | A, C | ✅ 164 passing |
+| Tests | A, C | ✅ 199 passing |
 | Outbound catalog photos (bot sends product images) | C | ✅ Merged to `main` (hybrid FR-BOT-11; Meta uploads photo bytes) |
 | Frontend (all screens) | B | ⏳ Not started |
 | 60-day demo history seed | C | ✅ Done (`seed/history.py`) |
 | Finance, dashboard, insights, production schedule, daily summary | C | ✅ Done (`services/analytics.py`, `jobs/extra.py`) |
-| AWS access (Bedrock, S3, Transcribe), WhatsApp number | C | ✅ Bedrock (Nova Lite) + S3 verified live 11 Dec · ✅ WhatsApp live via **Meta Cloud API** 12 Dec (Twilio not available in Pakistan) · Transcribe not yet |
+| AWS access (Bedrock, S3, Transcribe), WhatsApp number | C | ✅ Bedrock (Nova Lite) + S3 verified live 11 Dec · ✅ WhatsApp live via **Meta Cloud API** 12 Dec (Twilio not available in Pakistan) · voice notes via **Whisper** (DEC #30), off Transcribe |
 | CCTV module | C | 🔒 Only after the 3 AM checkpoint passes |
 
 ## Acceptance scenarios (SRS 7.1)
@@ -32,7 +32,7 @@
 | AC-5 [M] | Status moves record events and draft a customer update | ✅ | ⏳ | B: board |
 | AC-6 [S] | Dashboard: revenue vs profit, top products, insights, Demo badge | ✅ | ⏳ | B: charts |
 | AC-7 [S] | Capacity full: owner alert, bot offers next slot | ✅ | ⏳ | B |
-| AC-8 [C] | Voice note transcribed and parsed | 🟡 mock only | ⏳ | C: Transcribe access |
+| AC-8 [C] | Voice note transcribed and parsed | ✅ code (Whisper, Urdu+English; `STT_PROVIDER=local` default, no key, or `groq`) | ⏳ | B: voice upload UI |
 | AC-9 [C] | CCTV table timer | ⏳ | ⏳ | C, after checkpoint |
 | AC-10 [M] | Full demo offline in mock mode | ✅ backend | ⏳ | B |
 
@@ -77,7 +77,7 @@ Run all tests: `powershell -File dev.ps1 test`
 **Mocked or untested**
 - Bedrock: **verified live** (Nova Lite, us-east-1): parse 2–7 s, insights, S3 upload. Live bot handled "2 karahi (1 chicken half, 1 mutton full)", which rules miss, and sends vague items ("some bread") to the owner instead of guessing
 - WhatsApp: live works; owner alerts can't be delivered yet because the demo owner number is fake (set a real number from the "To" list in Settings to receive them)
-- Voice notes: code ready end to end, but **AWS Transcribe isn't activated on the account** (`SubscriptionRequiredException`). C: activate Transcribe in the console if you want AC-8 live; until then the bot asks the customer to type
+- Voice notes: **switched off AWS Transcribe to Whisper** (Transcribe was unactivated *and* has no Urdu). C made `STT_PROVIDER=local` the default (on-box Whisper, no key, Urdu+English) — verified end to end; `groq` is the hosted option. See DECISIONS #30
 
 **Next**
 1. Fix backend bugs B finds while wiring screens
@@ -113,11 +113,12 @@ Start from [`API.md`](API.md). For local dev, set `AUTH_DISABLED=true` in `.env`
 - `services/analytics.py` + `routers/analytics.py`: finance (day/week/month), debtors, product profit, dashboard (revenue vs profit, top products, orders by hour/weekday, new vs repeat, AOV), insights (Bedrock with rules fallback), production schedule, daily-summary text. **AC-6 backend passes.**
 - `jobs/extra.py::register`: daily summary cron at `Business.summary_time`.
 - `tests/test_analytics.py` (8 tests). `docs/AWS_SETUP.md`: how to get real AWS access.
+- **Voice notes now transcribe in Urdu + English** (DECISIONS #30): Whisper in `aws/transcribe.py`, replacing Amazon Transcribe (blocked on our account + no Urdu). Three engines via `STT_PROVIDER`: **`local`** (default, no key, on-box faster-whisper — `pip install -r requirements-local-stt.txt`, size the AWS host), `groq` (hosted, needs a key), `aws` (English-only). Mock mode still reads a sidecar `.txt` offline. Tests: `test_transcribe.py`. **Note:** pre-download the model on the host so it isn't fetched live.
 - **Outbound catalog photos** (owner-approved feature, DECISIONS #29, merged to `main`): `Product.photo_uri`; `show_catalog` intent split in `nlp/intent.py` (generic "menu dikhao" → photos; specific/custom "cake ki pic" → still escalates, AC-3 intact); `engine::_send_catalog`; outbound media via `channels.send(..., media_url=...)` — **Meta uploads the photo bytes** (`s3.get_bytes` → `/media` → `media_id`), so no public URL needed. Demo photos served at `/static/catalog/*`. Tests: `test_catalog_images.py`, `test_whatsapp_media.py`. **Note for B:** out-direction messages can now carry `media_url` — render them as image bubbles. **Note:** real catalog photos must be JPEG/PNG (demo SVGs are mock-only placeholders).
 
 **Next**
 1. AWS/WhatsApp are mock-only for now — no credentials. See [`AWS_SETUP.md`](AWS_SETUP.md) to go live later; the demo runs fully offline without it.
-2. ~~Stretch: FR-INV-8, FR-SCH-7, FR-BI-7~~ done by A on 12 Dec. Optional: activate **Transcribe** on the AWS account (needed for live voice notes, AC-8)
+2. ~~Stretch: FR-INV-8, FR-SCH-7, FR-BI-7~~ done by A on 12 Dec. Voice notes (AC-8) now use **Whisper** not Transcribe; `local` default needs no key — see DECISIONS #30
 3. After the 3 AM checkpoint: CCTV (`routers/cctv.py`) **or** README + demo script + video.
 
 See "Hooks for C" in [`API.md`](API.md).

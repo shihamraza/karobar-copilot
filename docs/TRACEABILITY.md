@@ -33,7 +33,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-BOT-13 | M | done | A | `bot/engine.py::_confirm_draft` + `services/capacity.py` |
 | FR-BOT-14 | S | done (API) / todo (UI) | A/B | `/api/conversations/{id}/reply`, `/pause` |
 | FR-BOT-15 | S | done (API) / todo (UI) | A/B | `Message.detected_language/intent/extracted/confidence/parser` |
-| FR-BOT-16 | C | code done; live blocked: AWS account has no Transcribe subscription (falls back to "please type") | A/C | `aws/transcribe.py`, `/api/simulator/voice` |
+| FR-BOT-16 | C | code done; mock offline (sidecar), live via Whisper (Urdu+English), replacing blocked Transcribe | A/C | `aws/transcribe.py` (STT_PROVIDER=local default / groq / aws), `/api/simulator/voice` |
 | FR-BOT-17 | S | done | A | `aws/bedrock.py` (retry once → None) → rules; errors → escalation |
 | FR-BOT-18 | S | done | A | `bot/engine.py::_propose_change`, cancel flow |
 | FR-BOT-19 (new) | M | done | A | `bot/engine.py::_handle_text`, `nlp/language.py` |
@@ -189,6 +189,6 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | AC-5 | backend done |
 | AC-6 | backend done (dashboard, finance, insights rules-fallback, Demo badge); UI waiting on B (`tests/test_analytics.py`) |
 | AC-7 | backend done (bot offers next slot; owner alert) |
-| AC-8 | mocked |
+| AC-8 | code done (Whisper, Urdu+English; local default = no key, or groq); mock offline via sidecar. `tests/test_transcribe.py` |
 | AC-9 | todo (C) |
 | AC-10 | backend done |

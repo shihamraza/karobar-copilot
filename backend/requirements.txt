@@ -9,3 +9,4 @@ httpx>=0.27
 boto3>=1.34
 tzdata>=2024.1
 pytest>=8.0
+# Optional, voice notes on-box: see requirements-local-stt.txt (faster-whisper); not needed for mock/demo.
