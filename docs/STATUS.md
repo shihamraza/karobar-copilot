@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Sat 12 Dec, ~01:40 — C: outbound catalog photos merged to `main` (bot sends product images on a generic "menu dikhao"; specific/custom photo still escalates). Also merged A's "end chat politely". **164 tests pass.**
+**Last updated:** Sat 12 Dec, ~02:10 — A: **live WhatsApp works** (Meta Cloud API test number, permanent token, real messages answered on a phone); bot ends the chat politely. C's catalog photos merged. **164 tests pass.**
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -18,7 +18,7 @@
 | Frontend (all screens) | B | ⏳ Not started |
 | 60-day demo history seed | C | ✅ Done (`seed/history.py`) |
 | Finance, dashboard, insights, production schedule, daily summary | C | ✅ Done (`services/analytics.py`, `jobs/extra.py`) |
-| AWS access (Bedrock, S3, Transcribe), WhatsApp number | C | ✅ Bedrock (Nova Lite) + S3 verified live on 11 Dec; Transcribe/WhatsApp not yet |
+| AWS access (Bedrock, S3, Transcribe), WhatsApp number | C | ✅ Bedrock (Nova Lite) + S3 verified live 11 Dec · ✅ WhatsApp live via **Meta Cloud API** 12 Dec (Twilio not available in Pakistan) · Transcribe not yet |
 | CCTV module | C | 🔒 Only after the 3 AM checkpoint passes |
 
 ## Acceptance scenarios (SRS 7.1)
@@ -70,16 +70,24 @@ Run all tests: `powershell -File dev.ps1 test`
 - Bedrock is used as a backup: rules first, and Amazon Nova only when the rules are unsure. Tested with a fake client (fenced JSON, one retry, errors → rules). Live check: `python -m app.aws.check`
 - Demo chat threads in English, Roman Urdu and Urdu script (inbox has an open photo escalation and a paused thread)
 - Fixed on C's branch: production schedule crashed on Windows (`%-I`); bot now says "that time has already passed"
+- **Live WhatsApp (FR-CH-3):** Meta Cloud API test number +1 555-141-4583, permanent system-user token, webhook signature checks on. Real messages from a Pakistani number were received, answered (incl. Bedrock), and Meta confirmed sent → delivered → read. Each webhook event is logged as one line (types, statuses, error codes; never message text)
+- Bot ends the chat politely on "nothing", "bas", "bye", "kuch nahi", "Allah Hafiz" (en / Roman Urdu / Urdu script): goodbye, session reset, unconfirmed draft dropped, no owner escalation. "Cancel" with nothing to cancel also closes the session
 
 **Mocked or untested**
 - Bedrock: **verified live** (Nova Lite, us-east-1): parse 2–7 s, insights, S3 upload. Live bot handled "2 karahi (1 chicken half, 1 mutton full)", which rules miss, and sends vague items ("some bread") to the owner instead of guessing
-- WhatsApp: never sent or received a real message
+- WhatsApp: live works; owner alerts can't be delivered yet because the demo owner number is fake (set a real number from the "To" list in Settings to receive them)
 - Voice notes: mock transcript only
 
 **Next**
-1. Live WhatsApp test only if someone gets a Twilio sandbox (optional; the simulator is the demo path)
-2. Fix backend bugs B finds while wiring screens
-3. Still welcome: real-style customer messages from B or C to add to the test set
+1. Fix backend bugs B finds while wiring screens
+2. Still welcome: real-style customer messages from B or C to add to the test set
+
+**How live WhatsApp runs (for the demo)**
+- `.env` (gitignored, on Shiham's laptop): `WHATSAPP_ENABLED=true`, `WHATSAPP_MOCK=false`, `WHATSAPP_PROVIDER=meta`, `META_ACCESS_TOKEN` (permanent), `META_PHONE_NUMBER_ID`, `META_APP_SECRET`
+- Backend on port 8000 + a Cloudflare quick tunnel; Meta → WhatsApp → Configuration → callback `https://<tunnel>/api/webhooks/whatsapp/meta`, verify token `karobar-verify`, field **messages** subscribed
+- **The tunnel link changes every time it restarts** → paste the new link into Meta. Start it shortly before the demo and leave it running
+- Only numbers on Meta's "To" list (max 5, via *Manage phone number list*) can chat with the test number
+- On this network `cloudflared` can't fetch its own link (times out); the working method is to request the quick tunnel with curl and run `cloudflared tunnel run` with those credentials. Ask Shiham/Claude to restart it
 
 **Demo tip:** run "Reset demo data" on the morning of the demo so "today/kal" line up with the seeded history (today's bakery capacity is seeded as full, which is useful for the capacity demo).
 
@@ -116,7 +124,7 @@ See "Hooks for C" in [`API.md`](API.md).
 ## Who is waiting on whom
 
 - **B** is unblocked on C: history data + dashboard/finance/insights logic are done (`/api/dashboard`, `/api/finance`, `/api/finance/debtors`, `/api/schedule/production`, `/api/summary/preview`)
-- **A waits on C** for AWS and WhatsApp credentials (live tests only; the demo works without them)
+- **A no longer waits on anyone:** AWS (Bedrock, S3) and WhatsApp are live
 - **Everyone waits on B** for the demo itself: the backend has no screens yet
 
 ## 3 AM checkpoint checklist
@@ -132,4 +140,6 @@ See "Hooks for C" in [`API.md`](API.md).
 
 - Parser accuracy was measured only on messages A wrote; real judge messages may differ
 - No frontend yet
-- Bedrock and WhatsApp never tested live
+- Live WhatsApp depends on Shiham's laptop + tunnel staying up; the simulator remains the safe demo path
+- Catalog photos are SVG placeholders: Meta only accepts JPEG/PNG, so "menu dikhao" on **live** WhatsApp won't deliver pictures until real photos are added (simulator is fine)
+- Live test data (2 WhatsApp conversations) sits in Shiham's dev database: run Reset demo data before the demo

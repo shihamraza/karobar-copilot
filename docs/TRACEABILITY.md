@@ -10,7 +10,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 |---|---|---|---|---|
 | FR-CH-1 | M | done (API) / todo (UI) | A/B | `routers/conversations.py` (`/api/simulator/*`) |
 | FR-CH-2 | M | done | A | `channels/base.py`, `channels/__init__.py` |
-| FR-CH-3 | S | partial (code + signature checks; not live-tested) | A | `channels/whatsapp.py`, `routers/webhooks.py` |
+| FR-CH-3 | S | done: **live** via Meta Cloud API (test number, signature checks, real phone round-trip 12 Dec) | A | `channels/whatsapp.py`, `routers/webhooks.py` |
 | FR-CH-4 | C | partial (media fetch written) | A | `channels/whatsapp.py::fetch_media` |
 | FR-CH-5 | C | done (stub) | A | `channels/instagram.py` |
 | FR-CH-6 | M | done (mock log; WhatsApp when configured) | A | `services/notifications.py`, `/api/owner-messages` |
@@ -147,7 +147,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | SI-2 | done (mock local folder; `POST /api/media` upload) | `aws/s3.py`, `routers/admin.py::upload_media` |
 | SI-3 | mocked | `aws/transcribe.py` |
 | SI-4 | mocked | `aws/rekognition.py` |
-| SI-5 | partial | `channels/whatsapp.py` |
+| SI-5 | done (Meta live; Twilio code untested: not available in PK) | `channels/whatsapp.py` |
 | SI-6 | done | `docs/openapi.json` (`python -m app.export_openapi`) |
 | SI-7 | done | `AWS_MOCK`, `WHATSAPP_MOCK` |
 | DR-1 | done | TenantMixin.is_demo |
