@@ -10,6 +10,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DEMO_NOW, dueLabel, fmtDue, hoursFromNow, hoursLeft, rs, type Channel, type Order, type OrderItem, type Payment } from "@/lib/demo-data";
 import { BOARD_STATUSES, canCancel, nextStatus, type Fulfilment, type Status } from "@/lib/orders";
+import { useQuery } from "@tanstack/react-query";
+
+import { api } from "@/lib/api";
 import { dayKey, useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +26,8 @@ const TILT = ["-rotate-1", "rotate-1", "rotate-[0.4deg]", "-rotate-[1.4deg]", "r
 const CHANNEL_ICON: Record<Channel, React.ReactNode> = { whatsapp: <MessageCircle />, simulator: <MonitorSmartphone />, instagram: <Camera />, walk_in: <Footprints /> };
 const FULFIL_ICON: Record<Fulfilment, React.ReactNode> = { delivery: <Bike />, pickup: <ShoppingBag />, dine_in: <Utensils /> };
 const PAY_LABEL: Record<Payment, string> = { unpaid: "Unpaid", advance_paid: "Advance paid", paid: "Paid", cod: "COD" };
+// The backend's allowed_transitions wins when present (API mode); the local rules cover the demo store.
+const nextOf = (o: Order): Status | null => (o.allowed ? (o.allowed.find((x) => x !== "cancelled") ?? null) : nextStatus(o.status, o.fulfilment));
 const select = "h-9 rounded-md border border-input bg-card px-2.5 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring";
 
 function NoteFace({ order, name, tilt, lifted }: { order: Order; name: string; tilt: string; lifted?: boolean }) {
@@ -48,7 +53,7 @@ function NoteFace({ order, name, tilt, lifted }: { order: Order; name: string; t
 function DraggableNote({ order, name, index, onOpen }: { order: Order; name: string; index: number; onOpen: () => void }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: order.id });
   const { moveOrder, biz } = useStore();
-  const next = nextStatus(order.status, order.fulfilment);
+  const next = nextOf(order);
   return (
     <li className={cn("note-drop", isDragging && "opacity-30")}>
       <div ref={setNodeRef} {...listeners} {...attributes} onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter") onOpen(); }} aria-label={`Order ${order.id} for ${name}. Press Enter for details.`} className="cursor-grab touch-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:cursor-grabbing">
@@ -164,9 +169,12 @@ function OrdersPage() {
 }
 
 function OrderDetail({ order, name }: { order: Order; name: string }) {
-  const { biz, customers, orders, moveOrder, setPayment, assignRider, notifyCustomer, s } = useStore();
+  const { biz, customers, orders, moveOrder, setPayment, assignRider, notifyCustomer, s, mode } = useStore();
+  // The board list has no event history; the detail endpoint does (FR-ORD-3, FR-ORD-6).
+  const detail = useQuery({ queryKey: ["order", order.id], queryFn: () => api.order(Number(order.id.split("-").pop())), enabled: mode === "api", refetchInterval: 3000 });
+  const events = mode === "api" ? (((detail.data as { events?: { from_status: Status | null; to_status: Status; actor: string; at: string }[] } | undefined)?.events ?? []).map((e) => ({ from: e.from_status, to: e.to_status, actor: e.actor, at: /Z|[+-]\d\d:?\d\d$/.test(e.at) ? e.at : `${e.at}Z` }))) : order.events;
   const customer = customers.find((c) => c.id === order.customerId);
-  const next = nextStatus(order.status, order.fulfilment);
+  const next = nextOf(order);
   const history = orders.filter((o) => o.customerId === order.customerId && o.id !== order.id);
   return (
     <div className="ledger-margin min-h-full">
@@ -227,7 +235,7 @@ function OrderDetail({ order, name }: { order: Order; name: string }) {
           {order.fulfilment === "delivery" && ["in_production", "ready", "out_for_delivery"].includes(order.status) ? <Button variant="outline" onClick={() => assignRider(order.id)}><Bike /> Assign rider</Button> : null}
           {order.status !== "cancelled" ? <Button variant="outline" onClick={() => notifyCustomer(order.id)}><Bell /> Update customer</Button> : null}
           {order.status !== "delivered" && order.status !== "cancelled" ? <EditOrder order={order} /> : null}
-          {canCancel(order.status) ? <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => moveOrder(order.id, "cancelled")}><X /> Cancel order</Button> : null}
+          {(order.allowed ? order.allowed.includes("cancelled") : canCancel(order.status)) ? <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => moveOrder(order.id, "cancelled")}><X /> Cancel order</Button> : null}
         </div>
         <p className="-mt-3 text-xs text-muted-foreground">Rider and customer messages are drafted in the customer's language and wait in Approvals{s.settings.autoSend ? " (routine updates auto-send is on)" : ""}.</p>
 
@@ -240,7 +248,8 @@ function OrderDetail({ order, name }: { order: Order; name: string }) {
         <div>
           <h3 className="mb-3 font-display text-base font-semibold">Timeline</h3>
           <ol className="space-y-3 border-l border-dashed border-kraft-deep pl-4">
-            {order.events.map((e, i) => (
+            {events.length === 0 ? <li className="text-xs text-muted-foreground">{detail.isLoading ? "Loading history…" : "No events yet"}</li> : null}
+            {events.map((e, i) => (
               <li key={i} className="relative">
                 <span className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border border-kraft-deep bg-paper" />
                 <p className="font-medium">{statusLabel(e.to, biz)} <span className="font-normal text-muted-foreground">by {e.actor}</span></p>

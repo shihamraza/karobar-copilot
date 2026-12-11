@@ -11,7 +11,13 @@ import {
   type Message, type Order, type OrderItem, type Payment, type Product, type TableState, type Thread,
 } from "./demo-data";
 import { canTransition, holdsStock, type Fulfilment, type Status } from "./orders";
+import { BY_HOUR, BY_WEEKDAY, history } from "./demo-data";
 
+export type Analytics = {
+  daily: { label: string; date: string; revenue: number; profit: number; orders: number }[];
+  byHour: number[]; byWeekday: number[]; top: { name: string; qty: number; revenue: number }[];
+  insight: string | null; insightBy: string; aov: number | null; newCustomers: number; repeatCustomers: number; hasDemo: boolean;
+};
 export type StockReason = "order" | "restock" | "waste" | "correction";
 export type StockLog = { id: string; itemId: string; change: number; reason: StockReason; orderId: string | null; at: string; note?: string };
 export type Outbox = { id: string; channel: "whatsapp"; to: string; kind: "owner_ping" | "summary" | "customer" | "rider"; text: string; at: string };
@@ -33,6 +39,7 @@ type State = {
 export type NewOrder = {
   customerId: string; items: OrderItem[]; fulfilment: Fulfilment; address: string | null; deadline: string;
   payment: Payment; channel: Channel; status: Status; actor: "bot" | "owner"; pack: Record<string, string>; note: string | null;
+  customerName?: string;
 };
 export type OrderPatch = Partial<Pick<Order, "deadline" | "address" | "note" | "fulfilment" | "pack" | "items">>;
 
@@ -188,7 +195,11 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
   };
 
   const list = notices(s);
+  const hist = history(s.biz, 30);
+  const analytics: Analytics = { daily: hist, byHour: BY_HOUR[s.biz], byWeekday: BY_WEEKDAY[s.biz], top: [], insight: null, insightBy: "rules", aov: null, newCustomers: 0, repeatCustomers: 0, hasDemo: true };
   const store = {
+    mode: "mock" as "mock" | "api",
+    analytics,
     s,
     biz: s.biz,
     business: BUSINESSES[s.biz],
@@ -497,8 +508,10 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
   return store;
 }
 
-type Store = ReturnType<typeof makeStore>;
-const Ctx = createContext<Store | null>(null);
+export type Store = ReturnType<typeof makeStore>;
+export type StoreState = State;
+export const StoreCtx = createContext<Store | null>(null);
+const Ctx = StoreCtx;
 
 // Keep the demo session across page refreshes (cleared by "Reset demo data" or closing the tab).
 const SAVE_KEY = "kc-demo-state-v2";

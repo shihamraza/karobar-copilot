@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { logout, session } from "@/lib/auth";
 import { BUSINESSES, fmtDue, type BizType } from "@/lib/demo-data";
+import { useDataSource } from "@/lib/data-source";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -267,7 +268,7 @@ function Shell() {
           <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search orders" placeholder="Search orders by customer, item or number…" className="h-9 w-full rounded-full border border-border bg-card pl-9 pr-3 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring" />
         </form>
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-          <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground md:inline-flex" title="AWS and WhatsApp calls are replaced by local stand-ins"><span className="size-1.5 rounded-full bg-sage" /> Mock mode · offline</span>
+          <SourcePill />
           <span className="rounded-sm border-[1.5px] border-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-primary" title="Everything shown is made-up demo data">Demo data</span>
           <Notifications />
           <DropdownMenu>
@@ -282,12 +283,31 @@ function Shell() {
           </DropdownMenu>
         </div>
       </header>
+      <OfflineBanner />
       <main id="main" className="mx-auto max-w-[1500px] overflow-x-clip px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div key={pathname} className="page-turn">
           <Outlet />
         </div>
       </main>
       <MobileTabs />
+    </div>
+  );
+}
+
+function SourcePill() {
+  const { mode, health } = useDataSource();
+  const label = mode === "api" ? `Live backend · ${health?.aws_mock ? "AWS mock" : "AWS live"}${health?.whatsapp_enabled ? " · WhatsApp on" : ""}` : "Demo data · in browser";
+  return <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground md:inline-flex" title={mode === "api" ? "Screens read the FastAPI backend every 2 seconds" : "No backend: everything runs in this browser tab"}><span className={cn("size-1.5 rounded-full", mode === "api" ? "bg-sage" : "bg-mustard")} /> {label}</span>;
+}
+
+function OfflineBanner() {
+  const { fallback, retry } = useDataSource();
+  if (!fallback) return null;
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 border-b border-mustard bg-note-yellow px-4 py-2 text-sm text-note-ink sm:px-6">
+      <span className="font-semibold">Backend offline: showing demo data.</span>
+      <span className="text-xs">Start it with <code>dev.ps1 dev</code> / <code>make dev</code>, then retry. Changes here stay in this tab.</span>
+      <button type="button" onClick={retry} className="ml-auto rounded-md border border-note-ink/30 px-2 py-0.5 text-xs font-semibold hover:bg-paper/50">Retry</button>
     </div>
   );
 }

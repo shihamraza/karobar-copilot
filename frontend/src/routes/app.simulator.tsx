@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { draftTotal } from "@/lib/bot";
 import { fmtDue, fmtTime, rs, type BizType } from "@/lib/demo-data";
+import { useQueryClient } from "@tanstack/react-query";
+
+import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +63,7 @@ function SimulatorPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const store = useStore();
+  const qc = useQueryClient();
   const { customers, threads, orders, escalations, customerSays, addCustomer, resetConversation, conv, biz } = store;
   const fallback = customers.find((c) => c.channel === "simulator")?.id ?? customers[0]?.id ?? "";
   const activeId = search.c && customers.some((c) => c.id === search.c) ? search.c : fallback;
@@ -89,15 +93,23 @@ function SimulatorPage() {
     if (!v || !activeId || typing) return;
     setTyping(true);
     setText("");
-    window.setTimeout(() => { customerSays(activeId, v, voice ? { voice: true } : {}); setTyping(false); }, 450);
+    window.setTimeout(() => { void Promise.resolve(customerSays(activeId, v, voice ? { voice: true } : {})).finally(() => setTyping(false)); }, store.mode === "api" ? 0 : 450);
   };
   const startNew = () => {
-    const id = addCustomer(newName || "New demo customer");
+    const name = newName || "New Demo Customer";
     setNewName("");
-    choose(id);
+    if (store.mode === "api") {
+      // The backend creates the customer on first contact (FR-CUS-1); a greeting opens the conversation.
+      void api.simulatorSend({ phone_or_handle: `+9200000${String(Date.now()).slice(-5)}`, name, text: "Assalam o alaikum" })
+        .then((r) => { void qc.invalidateQueries(); choose(String(r.customer_id)); })
+        .catch(() => undefined);
+      return;
+    }
+    choose(String(addCustomer(name)));
   };
 
-  const quick: string[] = state.awaiting === "lang" ? ["اردو", "Urdu", "English"] : state.awaiting === "confirm" ? (state.lang === "en" ? ["Yes, confirm", "No"] : state.lang === "urdu" ? ["جی ہاں", "نہیں"] : ["Haan ji, confirm", "Nahi"]) : [];
+  const lastBot = [...(thread?.messages ?? [])].reverse().find((m) => m.dir !== "in");
+  const quick: string[] = lastBot?.quickReplies?.length ? lastBot.quickReplies : store.mode === "api" ? [] : state.awaiting === "lang" ? ["اردو", "Urdu", "English"] : state.awaiting === "confirm" ? (state.lang === "en" ? ["Yes, confirm", "No"] : state.lang === "urdu" ? ["جی ہاں", "نہیں"] : ["Haan ji, confirm", "Nahi"]) : [];
   const missing = draft ? [
     ["Items", draft.items.length > 0], ["Delivery or pickup", Boolean(draft.fulfilment)],
     ...(draft.fulfilment === "delivery" ? [["Address", Boolean(draft.address)] as const] : []), ["Deadline", Boolean(draft.deadline)],
@@ -105,7 +117,7 @@ function SimulatorPage() {
 
   return (
     <>
-      <PageHeader kicker="Mock mode · no real customers" title="Chat simulator" sub="Type as a customer in English, Urdu or Roman Urdu and watch Copilot ask, read back, confirm and escalate. Confirmed orders land on the board.">
+      <PageHeader kicker={store.mode === "api" ? "Same bot as WhatsApp · demo customers" : "Mock mode · no real customers"} title="Chat simulator" sub="Type as a customer in English, Urdu or Roman Urdu and watch Copilot ask, read back, confirm and escalate. Confirmed orders land on the board.">
         <Button variant="outline" onClick={() => { resetConversation(activeId); setStep(0); }}><RotateCcw /> Reset this chat</Button>
         <Button asChild><Link to="/app/orders">Open board</Link></Button>
       </PageHeader>
@@ -134,6 +146,7 @@ function SimulatorPage() {
               <div key={m.id} className={cn("flex", m.dir === "in" ? "justify-end" : "justify-start")}>
                 <div className={cn("note-drop max-w-[86%] rounded-2xl px-4 py-2.5 text-sm shadow-xs sm:max-w-[72%]", m.dir === "in" ? "rounded-br-sm bg-note-mint text-note-ink" : m.dir === "bot" ? "rounded-bl-sm bg-card" : "rounded-bl-sm bg-espresso text-espresso-foreground")}>
                   {m.dir !== "in" ? <p className="mb-0.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider opacity-70">{m.dir === "bot" ? <><Bot className="size-3" /> Copilot</> : "Owner"}</p> : null}
+                  {m.mediaUrl ? <img src={m.mediaUrl} alt="Photo sent in chat" className="mb-1.5 max-h-56 rounded-lg object-cover" loading="lazy" /> : null}
                   <p dir="auto" className={cn("whitespace-pre-line", isUrdu(m.text) && "urdu text-base")}>{m.text}</p>
                   <p className="mt-1 text-right text-[10px] opacity-55">{fmtTime(m.at)}</p>
                 </div>
@@ -180,7 +193,7 @@ function SimulatorPage() {
                 <dt className="text-muted-foreground">Language</dt><dd>{lastMeta.language}</dd>
                 <dt className="text-muted-foreground">Intent</dt><dd className="font-medium">{lastMeta.intent.replaceAll("_", " ")}</dd>
                 <dt className="text-muted-foreground">Confidence</dt><dd><span className={cn("tabular-nums", lastMeta.confidence < 0.6 && "font-semibold text-primary")}>{Math.round(lastMeta.confidence * 100)}%</span><Meter value={lastMeta.confidence * 100} max={100} className="mt-1" />{lastMeta.confidence < 0.6 ? <span className="text-xs text-primary">Below 0.6, so it escalated instead of guessing</span> : null}</dd>
-                <dt className="text-muted-foreground">Parser</dt><dd>Rule-based (mock) · Bedrock in live mode</dd>
+                <dt className="text-muted-foreground">Parser</dt><dd>{lastMeta.parser === "bedrock" ? <Stamp tone="sage">Amazon Bedrock</Stamp> : lastMeta.parser === "rules" ? <Stamp tone="ink">Rule-based</Stamp> : store.mode === "api" ? "—" : "Rule-based (mock) · Bedrock in live mode"}</dd>
                 {lastMeta.extracted ? <><dt className="text-muted-foreground">Extracted</dt><dd dir="auto" className="hand text-lg leading-tight">{lastMeta.extracted}</dd></> : null}
               </dl>
             ) : <EmptyNote>Nothing parsed yet</EmptyNote>}

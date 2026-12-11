@@ -3,7 +3,7 @@ import { HeadContent, Link, Outlet, createRootRouteWithContext, useRouter, type 
 
 import { Logo } from "@/components/paper";
 import { Toaster } from "@/components/ui/sonner";
-import { StoreProvider } from "@/lib/store";
+import { DataProvider } from "@/lib/data-source";
 
 function NotFound() {
   return (
@@ -37,12 +37,12 @@ function RootError({ error, reset }: ErrorComponentProps) {
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({ meta: [{ title: "Karobar Copilot" }] }),
   component: () => (
-    <StoreProvider>
+    <DataProvider>
       <HeadContent />
       <Outlet />
       <div className="grain-overlay" aria-hidden="true" />
       <Toaster position="bottom-right" richColors={false} />
-    </StoreProvider>
+    </DataProvider>
   ),
   notFoundComponent: NotFound,
   errorComponent: RootError,

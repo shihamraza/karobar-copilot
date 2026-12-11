@@ -167,7 +167,7 @@ function Floor({ name, now, onTakeOrder }: { name: string; now: number; onTakeOr
 }
 
 function TakeOrder({ name, restaurant, table, onSent }: { name: string; restaurant: boolean; table: number | undefined; onSent: () => void }) {
-  const { products, s, customers, addCustomer, addOrder, editOrder, orders } = useStore();
+  const { products, s, customers, addCustomer, addOrder, editOrder, orders, mode } = useStore();
   const [tableNo, setTableNo] = useState<number>(table ?? s.tables.find((t) => t.seatedAt !== null)?.id ?? 1);
   const [cat, setCat] = useState("All");
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -197,11 +197,12 @@ function TakeOrder({ name, restaurant, table, onSent }: { name: string; restaura
       editOrder(existing.id, { items: merged, note: [existing.note, note.trim()].filter(Boolean).join("; ") || null });
     } else {
       const label = restaurant ? `Table ${tableNo} guests` : guest.trim() || "Walk-in customer";
-      const cid = customers.find((c) => c.name === label && c.channel === "walk_in")?.id ?? addCustomer(label, "walk_in");
+      // API mode: the backend matches or creates one walk-in customer by name; demo store keeps its own list.
+      const cid = mode === "api" ? "" : customers.find((c) => c.name === label && c.channel === "walk_in")?.id ?? String(addCustomer(label, "walk_in"));
       addOrder({
         customerId: cid, items: lines, fulfilment: restaurant ? "dine_in" : "pickup", address: null,
         deadline: hoursFromNow(restaurant ? 0.5 : when === "now" ? 0.25 : when === "1h" ? 1 : 3), payment: "unpaid", channel: "walk_in",
-        status: "confirmed", actor: "owner", pack: restaurant ? { Table: String(tableNo), Waiter: name } : { "Taken by": name }, note: note.trim() || null,
+        status: "confirmed", actor: "owner", pack: restaurant ? { Table: String(tableNo), Waiter: name } : { "Taken by": name }, note: note.trim() || null, customerName: label,
       });
     }
     setCart({}); setNote(""); setGuest("");

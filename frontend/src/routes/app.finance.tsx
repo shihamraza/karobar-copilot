@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { Bars, Figure, PageHeader, Paper } from "@/components/paper";
-import { history, rs } from "@/lib/demo-data";
+import { rs } from "@/lib/demo-data";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -11,9 +11,9 @@ export const Route = createFileRoute("/app/finance")({ head: () => ({ meta: [{ t
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 
 function FinancePage() {
-  const { biz, customers, orders } = useStore();
+  const { customers, orders, analytics } = useStore();
   const [span, setSpan] = useState<"day" | "week" | "month">("week");
-  const hist = history(biz, 30);
+  const hist = analytics.daily;
   const slice = span === "day" ? hist.slice(-1) : span === "week" ? hist.slice(-7) : hist;
   const revenue = sum(slice.map((d) => d.revenue));
   const profit = sum(slice.map((d) => d.profit));
