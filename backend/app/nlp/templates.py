@@ -96,9 +96,9 @@ T: dict[str, dict[str, str]] = {
         "ur_script": "کوئی مسئلہ نہیں۔ کیا تبدیل کرنا ہے؟ درست آرڈر دوبارہ لکھ دیں۔",
     },
     "draft_cancelled": {
-        "en": "Okay, I've cancelled this order. Message us anytime to order again.",
-        "ur_roman": "Theek hai, yeh order cancel kar diya. Jab chahein dobara order kar sakte hain.",
-        "ur_script": "ٹھیک ہے، یہ آرڈر منسوخ کر دیا۔ جب چاہیں دوبارہ آرڈر کر سکتے ہیں۔",
+        "en": "Okay, I've cancelled this order. Message us anytime to order again. Allah Hafiz! 👋",
+        "ur_roman": "Theek hai, yeh order cancel kar diya. Jab chahein dobara order kar sakte hain. Allah Hafiz! 👋",
+        "ur_script": "ٹھیک ہے، یہ آرڈر منسوخ کر دیا۔ جب چاہیں دوبارہ آرڈر کر سکتے ہیں۔ اللہ حافظ! 👋",
     },
     "escalated": {
         "en": "Thanks! I've passed this to the owner, who will reply to you shortly.",
@@ -126,6 +126,26 @@ T: dict[str, dict[str, str]] = {
         "ur_script": "آرڈر نمبر {id} ({items}) ابھی {status} ہے۔ {when_line}",
     },
     "status_when": {"en": "Due: {when}.", "ur_roman": "Waqt: {when}.", "ur_script": "وقت: {when}۔"},
+    "goodbye": {
+        "en": "No problem! Message us anytime you'd like to order. Allah Hafiz! 👋",
+        "ur_roman": "Koi baat nahi! Jab bhi order karna ho, message kar dein. Allah Hafiz! 👋",
+        "ur_script": "کوئی بات نہیں! جب بھی آرڈر کرنا ہو، میسج کر دیں۔ اللہ حافظ! 👋",
+    },
+    "goodbye_draft": {
+        "en": "No problem, I've cleared this order. Message us anytime you'd like to order. Allah Hafiz! 👋",
+        "ur_roman": "Koi baat nahi, yeh order khatam kar diya. Jab bhi order karna ho, message kar dein. Allah Hafiz! 👋",
+        "ur_script": "کوئی بات نہیں، یہ آرڈر ختم کر دیا۔ جب بھی آرڈر کرنا ہو، میسج کر دیں۔ اللہ حافظ! 👋",
+    },
+    "goodbye_kept": {
+        "en": "Okay, your order stays as it is. Allah Hafiz! 👋",
+        "ur_roman": "Theek hai, aapka order waisa hi rahega. Allah Hafiz! 👋",
+        "ur_script": "ٹھیک ہے، آپ کا آرڈر ویسا ہی رہے گا۔ اللہ حافظ! 👋",
+    },
+    "nothing_to_cancel": {
+        "en": "You don't have an active order to cancel, so there's nothing to do. Message us anytime you'd like to order. Allah Hafiz! 👋",
+        "ur_roman": "Aapka koi active order nahi hai jo cancel karna ho. Jab bhi order karna ho, message kar dein. Allah Hafiz! 👋",
+        "ur_script": "آپ کا کوئی فعال آرڈر نہیں جسے منسوخ کیا جائے۔ جب بھی آرڈر کرنا ہو، میسج کر دیں۔ اللہ حافظ! 👋",
+    },
     "no_active_order": {
         "en": "I couldn't find an active order for you. Would you like to place one?",
         "ur_roman": "Aapka koi active order nahi mila. Kya naya order karna chahenge?",

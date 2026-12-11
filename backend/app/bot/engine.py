@@ -343,7 +343,11 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
         ctx.say(t(tpl, ctx.lang))
         return
 
-    # 2. pending yes/no questions
+    # 2. the customer is done ("nothing", "bas", "bye"): end the session politely, no escalation
+    if a.intent == "end_chat":
+        return _end_chat(ctx, stage)
+
+    # 3. pending yes/no questions
     if stage == "awaiting_cancel":
         ctx.state["stage"] = "idle"
         if a.intent == "confirm_yes":
@@ -363,13 +367,14 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
             return
         stage = "idle"
 
-    # 3. cancellation
+    # 4. cancellation
     if a.intent == "cancel_order":
         if stage in ("collecting", "awaiting_confirmation"):
             return _cancel_draft(ctx)
         order = order_svc.latest_active_order(db, ctx.customer.id)
-        if order is None:
-            ctx.say(t("no_active_order", ctx.lang))
+        if order is None:  # nothing to cancel: close the session instead of offering a new order
+            ctx.state = {"stage": "idle"}
+            ctx.say(t("nothing_to_cancel", ctx.lang))
         elif order.status == "confirmed":  # before production: handled by the bot (FR-BOT-18)
             ctx.state.update(stage="awaiting_cancel", cancel_order_id=order.id)
             ctx.say(t("cancel_confirm_q", ctx.lang, id=order.id, items=order_svc.items_summary(order)),
@@ -380,7 +385,7 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
             ctx.say(t("too_late", ctx.lang, id=order.id))
         return
 
-    # 4. status questions (answered from the DB only, FR-BOT-10)
+    # 5. status questions (answered from the DB only, FR-BOT-10)
     if a.intent == "order_status":
         if stage == "awaiting_confirmation":
             ctx.say(t("pending_confirmation", ctx.lang), QUICK_YES_NO.get(ctx.lang))
@@ -389,7 +394,7 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
             return _status_reply(ctx)
         return _next_step(ctx)  # order not placed yet: repeat the open question
 
-    # 5. read-back pending
+    # 6. read-back pending
     if stage == "awaiting_confirmation":
         if a.intent == "confirm_yes":
             return _confirm_draft(ctx)
@@ -406,7 +411,7 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
         ctx.say(t("confirm_prompt", ctx.lang), QUICK_YES_NO.get(ctx.lang))
         return
 
-    # 6. collecting missing details
+    # 7. collecting missing details
     if stage == "collecting":
         if a.parse.unknown_items:
             _unknown_items(ctx, a.parse.unknown_items)
@@ -434,17 +439,17 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
             ctx.state["attempts"] = 0
         return _next_step(ctx)
 
-    # 7. changes / additions to a confirmed order (FR-BOT-18)
+    # 8. changes / additions to a confirmed order (FR-BOT-18)
     if a.intent in ("change_order", "add_to_order") and a.parse.items:
         order = order_svc.latest_active_order(db, ctx.customer.id)
         if order is not None:
             return _propose_change(ctx, order, a)
 
-    # 8. product questions
+    # 9. product questions
     if a.intent == "product_question":
         return _answer_question(ctx, a, text)
 
-    # 9. new order
+    # 10. new order
     if a.intent in ("new_order", "add_to_order", "change_order") or a.parse.items:
         if a.parse.unknown_items:
             _unknown_items(ctx, a.parse.unknown_items)
@@ -460,7 +465,7 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
         _merge(ctx, a.parse, text)
         return _next_step(ctx)
 
-    # 10. small talk
+    # 11. small talk
     if a.intent == "greeting":
         ctx.say(t("greeting", ctx.lang, biz=ctx.biz.name))
         return
@@ -471,7 +476,7 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
         ctx.say(t("ask_items", ctx.lang))
         return
 
-    # 11. anything else: not answerable from data -> escalate (FR-BOT-11)
+    # 12. anything else: not answerable from data -> escalate (FR-BOT-11)
     escalate(db, ctx.conv, "unanswerable", f"\"{text[:300]}\"", message_id=ctx.msg.id)
     ctx.decision.append("escalated: unanswerable")
     ctx.say(t("escalated", ctx.lang))
@@ -680,6 +685,25 @@ def _confirm_draft(ctx: Ctx) -> None:
     ctx.state = {"stage": "idle", "last_order_id": order.id}
     ctx.decision.append(f"order #{order.id} confirmed")
     ctx.say(t("confirmed", ctx.lang, id=order.id, when=when))
+
+
+def _end_chat(ctx: Ctx, stage: str) -> None:
+    """Close the session: drop any unconfirmed draft, keep confirmed orders, reset to idle.
+    The language choice is on the customer, so the next message continues in the same language."""
+    if stage in ("collecting", "awaiting_confirmation"):
+        order = ctx.db.get(Order, ctx.state.get("draft_order_id") or 0)
+        if order is not None and order.status == "new":
+            order_svc.change_status(ctx.db, order, "cancelled", "customer", "customer ended the chat before confirming")
+        had_draft = bool((ctx.state.get("draft") or {}).get("items")) or order is not None
+        ctx.state = {"stage": "idle"}
+        ctx.say(t("goodbye_draft" if had_draft else "goodbye", ctx.lang))
+    elif stage in ("awaiting_cancel", "awaiting_change"):
+        ctx.state = {"stage": "idle"}
+        ctx.say(t("goodbye_kept", ctx.lang))
+    else:
+        ctx.state = {"stage": "idle"}
+        ctx.say(t("goodbye", ctx.lang))
+    ctx.decision.append(f"session ended by customer (stage was {stage})")
 
 
 def _cancel_draft(ctx: Ctx) -> None:

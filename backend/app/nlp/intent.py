@@ -3,7 +3,7 @@
 Spec intents: new_order, add_to_order, change_order, cancel_order, order_status,
 product_question, complaint, request_photo_or_media, language_switch, other.
 Internal extras (logged in DECISIONS.md): discount_request, refund_request, greeting,
-thanks, confirm_yes, confirm_no.
+thanks, confirm_yes, confirm_no, plus end_chat ("nothing", "bas", "bye": the customer is done).
 """
 from __future__ import annotations
 
@@ -42,6 +42,15 @@ YES = _rx(rf"^(?=.*(?:^|\s)(?:{_YES_CORE})(?:$|[\s!.,]))\s*(?:(?:{_YES_CORE}|{_Y
           r"^(?=.*(?:جی|ہاں|ٹھیک|اوکے|کنفرم))\s*(?:(?:جی|ہاں|ٹھیک|ہے|اوکے|کنفرم)[\s!.،]*){1,3}$")
 NO = _rx(r"^\s*(nahi|no|nope|na|mat|ruko|wait|ghalat|galat|not correct|change)[\s!.,]*(ji|bhai|please|hai)?[\s!.,]*$", r"^\s*(نہیں|نہ|غلط)[\s!.،]*$")
 
+# The customer is done: the whole message is a closing phrase (optionally with "thanks"/"ji"/"bhai").
+_END_CORE = (r"nothing|nothing else|nothing more|nah|no thanks|no thank you|no need|not now|never ?mind|that ?'? ?s all|"
+             r"that is all|bye|bye bye|goodbye|good bye|khuda hafiz|allah hafiz|kuch nahi|kuch bhi nahi|kuch nai|"
+             r"kuch nahi chahiye|nahi chahiye|abhi nahi|bas|bas itna|bas yahi|rehne do|rehne dein|chhoro|chodo|"
+             r"stop|end|exit|quit|baad mein|later")
+_END_FILL = r"ji|jee|bhai|sir|thanks|thank you|shukriya|please|abhi|for now|hai|that ?'? ?s it"
+END_CHAT = _rx(rf"^\s*(?:(?:{_END_FILL})[\s!.,]*)*(?:{_END_CORE})[\s!.,]*(?:(?:{_END_FILL})[\s!.,]*)*$",
+               r"^\s*(?:کچھ نہیں|کچھ بھی نہیں|بس|خدا حافظ|اللہ حافظ|رہنے دیں|نہیں چاہیے|ابھی نہیں)[\s!.،]*(?:شکریہ|جی)?[\s!.،]*$")
+
 
 def detect_intent(text: str, has_items: bool = False, has_open_order: bool = False) -> str:
     t = normalize(text)
@@ -51,6 +60,8 @@ def detect_intent(text: str, has_items: bool = False, has_open_order: bool = Fal
         return "confirm_yes"
     if NO.search(t):
         return "confirm_no"
+    if END_CHAT.search(t):
+        return "end_chat"
     if PHOTO.search(t):
         return "request_photo_or_media"
     if REFUND.search(t):
