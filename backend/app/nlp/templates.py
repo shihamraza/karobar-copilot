@@ -156,6 +156,11 @@ T: dict[str, dict[str, str]] = {
         "ur_roman": "Aapka order abhi confirm nahi hua. Confirm karne ke liye \"ha\" likhein.",
         "ur_script": "آپ کا آرڈر ابھی کنفرم نہیں ہوا۔ کنفرم کرنے کے لیے \"جی\" لکھیں۔",
     },
+    "catalog_head": {
+        "en": "Sure! Here's what we have — take a look:",
+        "ur_roman": "Zaroor! Yeh hai hamara menu, dekh lijiye:",
+        "ur_script": "ضرور! یہ ہے ہمارا مینو، دیکھ لیجیے:",
+    },
     "price_head": {"en": "Here are our prices:", "ur_roman": "Hamari prices:", "ur_script": "ہماری قیمتیں:"},
     "menu_head": {"en": "Our menu:", "ur_roman": "Hamara menu:", "ur_script": "ہمارا مینو:"},
     "menu_tail": {

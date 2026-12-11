@@ -31,6 +31,26 @@ def put_bytes(data: bytes, key_prefix: str, ext: str, content_type: str = "appli
     return path.as_posix()
 
 
+def get_bytes(uri: str) -> bytes | None:
+    """Read back stored bytes from an s3:// URI or a local file path (mock). Returns None for an
+    http(s) URL (the caller can send that by link) or on any error."""
+    s = get_settings()
+    try:
+        if uri.startswith("s3://"):
+            import boto3
+
+            bucket, key = uri[5:].split("/", 1)
+            obj = boto3.client("s3", region_name=s.aws_region).get_object(Bucket=bucket, Key=key)
+            return obj["Body"].read()
+        if uri.startswith(("http://", "https://")):
+            return None
+        p = Path(uri)
+        return p.read_bytes() if p.exists() else None
+    except Exception:
+        log.exception("s3 get failed")
+        return None
+
+
 def delete(uri: str) -> None:
     s = get_settings()
     try:

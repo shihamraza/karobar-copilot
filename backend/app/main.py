@@ -6,8 +6,9 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
-from app.config import get_settings
+from app.config import ROOT, get_settings
 from app.db import init_db
 from app.routers import admin, analytics, catalog, conversations, customers, orders, owner, webhooks
 
@@ -41,6 +42,12 @@ app.add_middleware(CORSMiddleware, allow_origins=s.cors_list, allow_credentials=
 for r in (admin.router, orders.router, conversations.router, conversations.sim, owner.router, catalog.router,
           customers.router, analytics.router, webhooks.router):
     app.include_router(r)
+
+# Bundled demo catalog photos (placeholders), served so the bot's outbound catalog images
+# (FR-BOT-11 hybrid) render offline in mock mode. Real deployments use owner uploads (POST /api/media).
+_STATIC_DIR = ROOT / "backend" / "app" / "static"
+if _STATIC_DIR.exists():
+    app.mount("/static", StaticFiles(directory=_STATIC_DIR.as_posix()), name="static")
 
 # Optional restaurant CCTV module (FR-RST, NFR-MAIN-4): included only if present.
 try:

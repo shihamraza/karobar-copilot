@@ -404,8 +404,8 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
             return
         if _merge(ctx, a.parse, text):
             return _next_step(ctx)
-        if a.intent == "product_question":
-            _answer_question(ctx, a, text)
+        if a.intent in ("product_question", "show_catalog"):
+            _send_catalog(ctx) if a.intent == "show_catalog" else _answer_question(ctx, a, text)
             ctx.say(t("confirm_prompt", ctx.lang), QUICK_YES_NO.get(ctx.lang))
             return
         ctx.say(t("confirm_prompt", ctx.lang), QUICK_YES_NO.get(ctx.lang))
@@ -416,8 +416,8 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
         if a.parse.unknown_items:
             _unknown_items(ctx, a.parse.unknown_items)
         merged = _merge(ctx, a.parse, text)
-        if not merged and a.intent == "product_question":
-            _answer_question(ctx, a, text)
+        if not merged and a.intent in ("product_question", "show_catalog"):
+            _send_catalog(ctx) if a.intent == "show_catalog" else _answer_question(ctx, a, text)
             return _next_step(ctx)
         if not merged and ctx.state.pop("deadline_past", None):
             ctx.say(t("deadline_past", ctx.lang))  # understood, just in the past: not a failed attempt
@@ -444,6 +444,10 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
         order = order_svc.latest_active_order(db, ctx.customer.id)
         if order is not None:
             return _propose_change(ctx, order, a)
+
+    # 8b. catalog photo request (FR-BOT-11 hybrid): send the photos we have on file
+    if a.intent == "show_catalog":
+        return _send_catalog(ctx)
 
     # 9. product questions
     if a.intent == "product_question":
@@ -801,6 +805,26 @@ def _product_line(p: Product) -> str:
     s = f"• {p.name}: {rupees(p.price_paisa)}{unit}"
     vs = [f"{v['name']} {rupees(p.price_paisa + int(v.get('price_delta_paisa', 0)))}" for v in (p.variants or [])]
     return s + (f" ({', '.join(vs)})" if vs else "")
+
+
+def _send_catalog(ctx: Ctx) -> None:
+    """FR-BOT-11 (hybrid): a generic 'show me your menu/products' request is a direct reply made
+    of the catalog photos we have — one image message per product, captioned name + price. Only
+    *specific/custom* photo requests escalate (ESCALATING_INTENTS['request_photo_or_media']).
+    If no product has a photo on file, fall back to the text menu (still answerable from data)."""
+    lang = ctx.lang
+    prods = [p for p in _catalog(ctx) if (p.photo_uri or "").strip()]
+    if not prods:
+        all_prods = _catalog(ctx)[:20]
+        ctx.say("\n".join([t("menu_head", lang)] + [_product_line(p) for p in all_prods] + [t("menu_tail", lang)]))
+        ctx.decision.append("show_catalog: no photos on file -> text menu")
+        return
+    ctx.say(t("catalog_head", lang))
+    for p in prods[:10]:  # keep the burst small; WhatsApp sends one image per message
+        caption = _product_line(p)[2:] if _product_line(p).startswith("• ") else _product_line(p)
+        ctx.replies.append(send_to_customer(ctx.db, ctx.conv, caption, sender="bot", media_url=p.photo_uri))
+    ctx.say(t("menu_tail", lang))
+    ctx.decision.append(f"show_catalog: sent {min(len(prods), 10)} catalog photo(s)")
 
 
 def _answer_question(ctx: Ctx, a: Analysis, text: str) -> None:

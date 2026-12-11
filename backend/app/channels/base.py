@@ -32,7 +32,10 @@ class ChannelAdapter(ABC):
     supports_quick_replies: bool = False
 
     @abstractmethod
-    def send(self, to: str, text: str, quick_replies: list[str] | None = None) -> SendResult: ...
+    def send(self, to: str, text: str, quick_replies: list[str] | None = None,
+             media_url: str | None = None) -> SendResult:
+        """Send a reply. If media_url is given, the text is the image caption (FR-BOT-11 hybrid)."""
+        ...
 
     def receive(self, payload: dict) -> list[InboundMessage]:
         """Parse a provider payload into inbound messages."""

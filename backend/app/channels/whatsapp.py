@@ -20,6 +20,13 @@ from app.config import get_settings
 
 log = logging.getLogger("karobar.whatsapp")
 
+_IMAGE_CT = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "gif": "image/gif"}
+
+
+def _content_type_for(ref: str) -> str:
+    ext = ref.rsplit(".", 1)[-1].lower() if "." in ref else ""
+    return _IMAGE_CT.get(ext, "image/jpeg")
+
 
 def verify_twilio_signature(auth_token: str, url: str, params: dict[str, str], signature: str) -> bool:
     data = url + "".join(k + params[k] for k in sorted(params))
@@ -99,45 +106,86 @@ class WhatsAppAdapter(ChannelAdapter):
         return out
 
     # ------------------------------------------------------------------ outbound
-    def send(self, to: str, text: str, quick_replies: list[str] | None = None) -> SendResult:
+    def send(self, to: str, text: str, quick_replies: list[str] | None = None,
+             media_url: str | None = None) -> SendResult:
         if quick_replies:
             text = text + "\n" + " / ".join(f"[{q}]" for q in quick_replies)
         if self.s.whatsapp_mock or not self.s.whatsapp_enabled:
-            log.info("whatsapp(mock) -> %s***: %s", to[:5], text[:60])
+            log.info("whatsapp(mock) -> %s***: %s%s", to[:5], ("[image] " if media_url else ""), text[:60])
             return SendResult(ok=True, status="logged")
         try:
             if self.s.whatsapp_provider == "meta":
-                return self._send_meta(to, text)
-            return self._send_twilio(to, text)
+                return self._send_meta(to, text, media_url)
+            return self._send_twilio(to, text, media_url)
         except Exception as e:  # NFR-REL-2: never crash on provider failure
             log.exception("whatsapp send failed")
             return SendResult(ok=False, status="failed", error=str(e)[:200])
 
-    def _send_twilio(self, to: str, text: str) -> SendResult:
+    def _send_twilio(self, to: str, text: str, media_url: str | None = None) -> SendResult:
         url = f"https://api.twilio.com/2010-04-01/Accounts/{self.s.twilio_account_sid}/Messages.json"
         to_addr = to if to.startswith("whatsapp:") else f"whatsapp:{to}"
+        data = {"From": self.s.twilio_whatsapp_from, "To": to_addr, "Body": text}
+        if media_url:  # Twilio takes a publicly reachable URL; non-http URIs cannot be sent
+            data["MediaUrl"] = media_url
         r = httpx.post(
-            url,
-            data={"From": self.s.twilio_whatsapp_from, "To": to_addr, "Body": text},
-            auth=(self.s.twilio_account_sid, self.s.twilio_auth_token),
-            timeout=10,
+            url, data=data, auth=(self.s.twilio_account_sid, self.s.twilio_auth_token), timeout=10,
         )
         if r.status_code >= 300:
             return SendResult(ok=False, status="failed", error=r.text[:200])
         return SendResult(ok=True, status="sent", provider_message_id=r.json().get("sid"))
 
-    def _send_meta(self, to: str, text: str) -> SendResult:
+    def _send_meta(self, to: str, text: str, media_url: str | None = None) -> SendResult:
         url = f"https://graph.facebook.com/v21.0/{self.s.meta_phone_number_id}/messages"
+        if media_url:
+            # Upload the photo's bytes to Meta and send it by media id (no public URL needed).
+            # If the bytes can't be read (e.g. photo_uri is already a public link), send by link.
+            image: dict = {}
+            media_id = self._upload_meta_media(media_url)
+            if media_id:
+                image["id"] = media_id
+            else:
+                image["link"] = media_url
+            if text:
+                image["caption"] = text
+            payload = {"messaging_product": "whatsapp", "to": to.lstrip("+"), "type": "image", "image": image}
+        else:
+            payload = {"messaging_product": "whatsapp", "to": to.lstrip("+"), "type": "text", "text": {"body": text}}
         r = httpx.post(
             url,
             headers={"Authorization": f"Bearer {self.s.meta_access_token}"},
-            json={"messaging_product": "whatsapp", "to": to.lstrip("+"), "type": "text", "text": {"body": text}},
+            json=payload,
             timeout=10,
         )
         if r.status_code >= 300:
             return SendResult(ok=False, status="failed", error=r.text[:200])
         mid = (r.json().get("messages") or [{}])[0].get("id")
         return SendResult(ok=True, status="sent", provider_message_id=mid)
+
+    def _upload_meta_media(self, ref: str) -> str | None:
+        """Upload image bytes (from S3/local, resolved by photo_uri) to Meta's /media endpoint and
+        return the media id. Returns None if the bytes can't be read or the upload fails, so the
+        caller can fall back to sending by link."""
+        from app.aws import s3
+
+        data = s3.get_bytes(ref)
+        if not data:
+            return None
+        ct = _content_type_for(ref)
+        try:
+            r = httpx.post(
+                f"https://graph.facebook.com/v21.0/{self.s.meta_phone_number_id}/media",
+                headers={"Authorization": f"Bearer {self.s.meta_access_token}"},
+                data={"messaging_product": "whatsapp", "type": ct},
+                files={"file": (ref.rsplit("/", 1)[-1] or "photo", data, ct)},
+                timeout=30,
+            )
+        except Exception:
+            log.exception("meta media upload error")
+            return None
+        if r.status_code >= 300:
+            log.warning("meta media upload failed: %s", r.text[:200])
+            return None
+        return r.json().get("id")
 
     def fetch_media(self, media_url: str) -> bytes | None:
         if self.s.whatsapp_mock:

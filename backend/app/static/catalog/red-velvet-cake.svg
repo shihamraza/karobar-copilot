@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360" role="img" aria-label="Red Velvet Cake (demo photo)">
+  <rect width="480" height="360" rx="18" fill="#4a1420"/>
+  <rect x="120" y="150" width="240" height="120" rx="10" fill="#8c1f33"/>
+  <rect x="120" y="150" width="240" height="26" fill="#f3e9e6"/>
+  <circle cx="240" cy="132" r="10" fill="#f4d58d"/>
+  <rect x="236" y="104" width="8" height="30" fill="#f4d58d"/>
+  <text x="240" y="312" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">Red Velvet Cake</text>
+  <text x="240" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#e6cdd1" text-anchor="middle">demo placeholder photo</text>
+</svg>

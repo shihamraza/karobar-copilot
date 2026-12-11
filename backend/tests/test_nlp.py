@@ -96,6 +96,27 @@ def test_intents(text, intent):
     assert detect_intent(text) == intent
 
 
+@pytest.mark.parametrize("text,intent", [
+    # generic "show me what you have" -> bot sends catalog photos (show_catalog)
+    ("menu dikhao", "show_catalog"),
+    ("apni saari cakes ki pictures bhej do", "show_catalog"),
+    ("apne products ki photos dikhayen", "show_catalog"),
+    ("menu ki tasveer bhejo", "show_catalog"),
+    ("what do you have? send pics", "show_catalog"),
+    ("saara menu dikha dein", "show_catalog"),
+    # specific or custom photo request -> escalate (FR-BOT-11 / AC-3 preserved)
+    ("cake ki pic bhej dein", "request_photo_or_media"),
+    ("chocolate cake ki pic bhejo", "request_photo_or_media"),
+    ("is design ki photo bhej dein", "request_photo_or_media"),
+    ("custom cake design dikhao", "request_photo_or_media"),
+    # plain menu/price question with no visual verb stays a text product_question
+    ("menu bhej dein", "product_question"),
+    ("menu", "product_question"),
+])
+def test_photo_intent_split(text, intent):
+    assert detect_intent(text) == intent
+
+
 def test_order_intent_with_items():
     assert detect_intent("2 chai chahiye", has_items=True) == "new_order"
 

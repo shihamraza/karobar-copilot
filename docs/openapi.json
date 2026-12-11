@@ -4194,7 +4194,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -6787,6 +6786,17 @@
             "type": "string",
             "title": "Description",
             "default": ""
+          },
+          "photo_uri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Uri"
           }
         },
         "type": "object",
@@ -6850,6 +6860,17 @@
           "description": {
             "type": "string",
             "title": "Description"
+          },
+          "photo_uri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Uri"
           },
           "is_demo": {
             "type": "boolean",
@@ -7009,6 +7030,17 @@
               }
             ],
             "title": "Description"
+          },
+          "photo_uri": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Uri"
           }
         },
         "type": "object",

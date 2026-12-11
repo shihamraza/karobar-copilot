@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360" role="img" aria-label="Cupcake (demo photo)">
+  <rect width="480" height="360" rx="18" fill="#2d2440"/>
+  <path d="M180 200 L300 200 L286 280 L194 280 Z" fill="#c69c6d"/>
+  <path d="M176 200 q64 -70 128 0 Z" fill="#ff8fb1"/>
+  <circle cx="240" cy="150" r="9" fill="#e23b57"/>
+  <text x="240" y="322" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">Cupcake</text>
+  <text x="240" y="348" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#c9c2dd" text-anchor="middle">demo placeholder photo</text>
+</svg>

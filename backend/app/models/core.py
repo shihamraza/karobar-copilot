@@ -93,6 +93,8 @@ class Product(TenantMixin, Base):
     variants: Mapped[list] = mapped_column(JSON, default=list)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     description: Mapped[str] = mapped_column(Text, default="")
+    # Catalog photo the bot sends when a customer asks to see the menu (S3/mock URI, like POST /api/media)
+    photo_uri: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
 
 class InventoryItem(TenantMixin, Base):

@@ -9,7 +9,9 @@ class SimulatorAdapter(ChannelAdapter):
     name = "simulator"
     supports_quick_replies = True
 
-    def send(self, to: str, text: str, quick_replies: list[str] | None = None) -> SendResult:
+    def send(self, to: str, text: str, quick_replies: list[str] | None = None,
+             media_url: str | None = None) -> SendResult:
+        # media_url is stored on the Message row by the messaging layer; the simulator UI reads it back.
         return SendResult(ok=True, status="sent")
 
     def receive(self, payload: dict) -> list[InboundMessage]:

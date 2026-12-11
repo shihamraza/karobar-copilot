@@ -112,6 +112,7 @@ class ProductIn(BaseModel):
     variants: list[Variant] = []
     active: bool = True
     description: str = ""
+    photo_uri: Optional[str] = None
 
 
 class ProductUpdate(BaseModel):
@@ -124,6 +125,7 @@ class ProductUpdate(BaseModel):
     variants: Optional[list[Variant]] = None
     active: Optional[bool] = None
     description: Optional[str] = None
+    photo_uri: Optional[str] = None
 
 
 class ProductOut(ORM):
@@ -138,6 +140,7 @@ class ProductOut(ORM):
     variants: list[Variant]
     active: bool
     description: str
+    photo_uri: Optional[str] = None
     is_demo: bool
 
 
