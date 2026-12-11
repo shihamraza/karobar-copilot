@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360" role="img" aria-label="Pineapple Cake (demo photo)">
+  <rect width="480" height="360" rx="18" fill="#6b5a12"/>
+  <rect x="120" y="150" width="240" height="120" rx="10" fill="#e6c200"/>
+  <rect x="120" y="150" width="240" height="26" fill="#fff4bf"/>
+  <circle cx="240" cy="132" r="10" fill="#9acd32"/>
+  <rect x="236" y="104" width="8" height="30" fill="#9acd32"/>
+  <text x="240" y="312" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">Pineapple Cake</text>
+  <text x="240" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#efe6b0" text-anchor="middle">demo placeholder photo</text>
+</svg>

@@ -44,7 +44,7 @@ def seed_core(db: Session, preset: str = "home_bakery") -> Business:
     for spec in PRODUCTS[preset]:
         p = Product(name=spec["name"], category=spec["category"], price_paisa=spec["price"] * R,
                     cost_price_paisa=int(spec["price"] * R * 0.55), unit=spec["unit"], aliases=spec["aliases"],
-                    variants=spec.get("variants", []), business_id=biz.id, is_demo=True)
+                    variants=spec.get("variants", []), photo_uri=spec.get("photo"), business_id=biz.id, is_demo=True)
         db.add(p)
         db.flush()
         for item_name, q in spec.get("recipe", {}).items():

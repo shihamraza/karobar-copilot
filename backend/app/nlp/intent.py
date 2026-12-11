@@ -3,7 +3,12 @@
 Spec intents: new_order, add_to_order, change_order, cancel_order, order_status,
 product_question, complaint, request_photo_or_media, language_switch, other.
 Internal extras (logged in DECISIONS.md): discount_request, refund_request, greeting,
-thanks, confirm_yes, confirm_no.
+thanks, confirm_yes, confirm_no, show_catalog.
+
+Photo requests are split (hybrid reconciliation of FR-BOT-11 / AC-3, DECISIONS):
+a generic "show me the menu / your products" request with a visual verb becomes
+`show_catalog` (the bot sends catalog photos it has); a specific or custom photo
+request ("cake ki pic bhej dein") stays `request_photo_or_media` and escalates.
 """
 from __future__ import annotations
 
@@ -19,6 +24,16 @@ def _rx(*parts: str) -> re.Pattern:
 
 PHOTO = _rx(r"\b(pic|pics|picture|pictures|photo|photos|foto|tasveer|tasweer|tasvir|image|images|video|videos|dikha|dikhao|dikhaen|dikhayen|dikhaein|snap)\b",
             r"تصویر|تصاویر|فوٹو|پک\b|ویڈیو|دکھا")
+# A generic "the whole menu / your products / everything" scope — turns a photo request into
+# catalog browsing (show_catalog) rather than a specific/custom photo request (escalate).
+CATALOG_SCOPE = _rx(
+    r"\b(menu|catalog|catalogue|list|saara|saari|sara|sari|saaray|saare|sab|sabhi|poora|pura|variety|range|collection|items|products|cheezein|cheezen|cheezan|designs|flavou?rs?|options|kya kya|kia kia|kya available|kia available|kya kuch|what do you have|what all|whats available|everything)\b",
+    r"مینو|کیٹلاگ|سب|ساری|سارا|سارے|ڈیزائنز|اقسام|قسمیں|پوری")
+# Clear custom/bespoke or demonstrative markers ("this design", "a chocolate cake") keep a photo
+# request on the escalation path even if a scope word is present (AC-3).
+CUSTOM = _rx(r"\b(custom|customi[sz]e|customi[sz]ed|bespoke|apni design|meri design|apna design|khud ka|khud ki|special order|reference pic|reference photo|is tarah ka|aisa wala)\b",
+             r"\b(is|yeh|ye|yh|this|wo|woh|us)\s+design\b",
+             r"کسٹم|اپنی ڈیزائن|میری ڈیزائن|اس ڈیزائن|یہ ڈیزائن")
 DISCOUNT = _rx(r"\b(discount|disc|discunt|concession|riayat|sasta|sasti|rate kam|kam kar|kam karo|kam kardo|kam kr|kuch kam|less price|cheaper|bargain|deal)\b",
                r"رعایت|ڈسکاؤنٹ|کم کر|سستا")
 REFUND = _rx(r"\b(refund|paise wapas|paisay wapas|paise wapis|paisay wapis|money back|wapas karo|return karo|return)\b", r"ریفنڈ|پیسے واپس")
@@ -52,6 +67,8 @@ def detect_intent(text: str, has_items: bool = False, has_open_order: bool = Fal
     if NO.search(t):
         return "confirm_no"
     if PHOTO.search(t):
+        if CATALOG_SCOPE.search(t) and not CUSTOM.search(t):
+            return "show_catalog"
         return "request_photo_or_media"
     if REFUND.search(t):
         return "refund_request"

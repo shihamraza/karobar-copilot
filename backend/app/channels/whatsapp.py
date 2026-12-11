@@ -99,39 +99,45 @@ class WhatsAppAdapter(ChannelAdapter):
         return out
 
     # ------------------------------------------------------------------ outbound
-    def send(self, to: str, text: str, quick_replies: list[str] | None = None) -> SendResult:
+    def send(self, to: str, text: str, quick_replies: list[str] | None = None,
+             media_url: str | None = None) -> SendResult:
         if quick_replies:
             text = text + "\n" + " / ".join(f"[{q}]" for q in quick_replies)
         if self.s.whatsapp_mock or not self.s.whatsapp_enabled:
-            log.info("whatsapp(mock) -> %s***: %s", to[:5], text[:60])
+            log.info("whatsapp(mock) -> %s***: %s%s", to[:5], ("[image] " if media_url else ""), text[:60])
             return SendResult(ok=True, status="logged")
         try:
             if self.s.whatsapp_provider == "meta":
-                return self._send_meta(to, text)
-            return self._send_twilio(to, text)
+                return self._send_meta(to, text, media_url)
+            return self._send_twilio(to, text, media_url)
         except Exception as e:  # NFR-REL-2: never crash on provider failure
             log.exception("whatsapp send failed")
             return SendResult(ok=False, status="failed", error=str(e)[:200])
 
-    def _send_twilio(self, to: str, text: str) -> SendResult:
+    def _send_twilio(self, to: str, text: str, media_url: str | None = None) -> SendResult:
         url = f"https://api.twilio.com/2010-04-01/Accounts/{self.s.twilio_account_sid}/Messages.json"
         to_addr = to if to.startswith("whatsapp:") else f"whatsapp:{to}"
+        data = {"From": self.s.twilio_whatsapp_from, "To": to_addr, "Body": text}
+        if media_url:  # Twilio takes a publicly reachable URL; non-http URIs cannot be sent
+            data["MediaUrl"] = media_url
         r = httpx.post(
-            url,
-            data={"From": self.s.twilio_whatsapp_from, "To": to_addr, "Body": text},
-            auth=(self.s.twilio_account_sid, self.s.twilio_auth_token),
-            timeout=10,
+            url, data=data, auth=(self.s.twilio_account_sid, self.s.twilio_auth_token), timeout=10,
         )
         if r.status_code >= 300:
             return SendResult(ok=False, status="failed", error=r.text[:200])
         return SendResult(ok=True, status="sent", provider_message_id=r.json().get("sid"))
 
-    def _send_meta(self, to: str, text: str) -> SendResult:
+    def _send_meta(self, to: str, text: str, media_url: str | None = None) -> SendResult:
         url = f"https://graph.facebook.com/v21.0/{self.s.meta_phone_number_id}/messages"
+        if media_url:  # image message; Meta fetches the (publicly reachable) link itself
+            payload = {"messaging_product": "whatsapp", "to": to.lstrip("+"), "type": "image",
+                       "image": {"link": media_url, "caption": text} if text else {"link": media_url}}
+        else:
+            payload = {"messaging_product": "whatsapp", "to": to.lstrip("+"), "type": "text", "text": {"body": text}}
         r = httpx.post(
             url,
             headers={"Authorization": f"Bearer {self.s.meta_access_token}"},
-            json={"messaging_product": "whatsapp", "to": to.lstrip("+"), "type": "text", "text": {"body": text}},
+            json=payload,
             timeout=10,
         )
         if r.status_code >= 300:

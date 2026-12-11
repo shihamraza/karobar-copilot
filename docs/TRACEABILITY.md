@@ -28,7 +28,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-BOT-8 | M | done | A | `bot/engine.py::_read_back`, `_confirm_draft` |
 | FR-BOT-9 | M | done | A | `nlp/templates.py` (en / Roman Urdu / Urdu script) |
 | FR-BOT-10 | M | done | A | `bot/engine.py::_status_reply`, `_answer_question` |
-| FR-BOT-11 | M | done | A | `bot/engine.py` (ESCALATING_INTENTS, unknown items, conf < 0.6, unanswerable) |
+| FR-BOT-11 | M | done | A | `bot/engine.py` (ESCALATING_INTENTS, unknown items, conf < 0.6, unanswerable). Hybrid photo split (DEC-28): specific/custom photo → escalate; generic "show me the menu" → `show_catalog` sends catalog photos (`_send_catalog`) |
 | FR-BOT-12 | M | done | A | templates `escalated*` |
 | FR-BOT-13 | M | done | A | `bot/engine.py::_confirm_draft` + `services/capacity.py` |
 | FR-BOT-14 | S | done (API) / todo (UI) | A/B | `/api/conversations/{id}/reply`, `/pause` |
@@ -184,7 +184,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 |---|---|
 | AC-1 | backend done (`tests/test_acceptance.py`; 94 tests pass) |
 | AC-2 | backend done |
-| AC-3 | backend done |
+| AC-3 | backend done (preserved under the DEC-28 hybrid split: a specific/custom photo request still escalates; `tests/test_catalog_images.py`, `tests/test_acceptance.py::test_ac3_photo_request_escalates`) |
 | AC-4 | backend done |
 | AC-5 | backend done |
 | AC-6 | backend done (dashboard, finance, insights rules-fallback, Demo badge); UI waiting on B (`tests/test_analytics.py`) |
