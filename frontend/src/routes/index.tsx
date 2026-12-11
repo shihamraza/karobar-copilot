@@ -131,7 +131,7 @@ function Index() {
           <div className="mt-16 grid gap-8 md:grid-cols-3">
             {WHY.map((w, i) => (
               <Reveal key={w.title} delay={i * 0.12}>
-                <Link to={w.to} className={`group block h-full rounded-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring ${["-rotate-1", "rotate-1", "-rotate-[0.5deg]"][i]}`}>
+                <Link to={w.to} className={`group block h-full rounded-sm outline-hidden focus-visible:ring-3 focus-visible:ring-ring ${["-rotate-1", "rotate-1", ""][i]}`}>
                   <div className={`sticky ${i === 0 ? "tape" : "pin"} flex h-full flex-col p-6 transition-transform duration-300 group-hover:-translate-y-2 group-hover:rotate-0 ${w.bg}`}>
                     <div className="flex items-center justify-between">
                       <span className="grid size-11 place-items-center rounded-full bg-card/70 text-primary [&_svg]:size-5">{w.icon}</span>

@@ -92,7 +92,7 @@
 :root {
   --radius: 0.5rem;
   /* Vintage ledger palette: cream page, warm-white paper, kraft cover, espresso ink, oxblood accents */
-  --background: oklch(0.948 0.03 84);
+  --background: oklch(0.958 0.026 84);
   --foreground: oklch(0.27 0.035 50);
   --paper: oklch(0.985 0.012 88);
   --card: oklch(0.985 0.012 88);
@@ -104,12 +104,12 @@
   --secondary: oklch(0.905 0.04 80);
   --secondary-foreground: oklch(0.27 0.035 50);
   --muted: oklch(0.915 0.032 82);
-  --muted-foreground: oklch(0.46 0.035 55);
+  --muted-foreground: oklch(0.4 0.035 55);
   --accent: oklch(0.89 0.055 82);
   --accent-foreground: oklch(0.27 0.035 50);
   --destructive: oklch(0.52 0.19 27);
   --destructive-foreground: oklch(0.975 0.02 88);
-  --border: oklch(0.83 0.04 76);
+  --border: oklch(0.85 0.035 76);
   --input: oklch(0.8 0.045 76);
   --ring: oklch(0.6 0.09 45);
   --kraft: oklch(0.775 0.062 72);
@@ -187,7 +187,7 @@
 /* ---------- Paper textures ---------- */
 .grain-overlay {
   position: fixed; inset: 0; z-index: 60; pointer-events: none;
-  background-image: var(--grain); opacity: 0.22; mix-blend-mode: multiply;
+  background-image: var(--grain); opacity: 0.05; mix-blend-mode: multiply;
 }
 .tex-kraft {
   background-color: var(--kraft);
@@ -195,8 +195,8 @@
     radial-gradient(120% 80% at 20% 0%, oklch(1 0 0 / 22%), transparent 60%),
     radial-gradient(90% 70% at 100% 100%, oklch(0.4 0.06 55 / 22%), transparent 65%);
 }
-.tex-cream { background-color: var(--background); background-image: var(--grain); background-blend-mode: multiply; }
-.tex-paper { background-color: var(--paper); background-image: var(--grain); background-blend-mode: soft-light; }
+.tex-cream { background-color: var(--background); background-image: linear-gradient(oklch(0.97 0.02 86 / 82%), oklch(0.97 0.02 86 / 82%)), var(--grain); }
+.tex-paper { background-color: var(--paper); }
 .tex-espresso {
   background-color: var(--espresso);
   background-image: var(--grain), radial-gradient(100% 70% at 50% 0%, oklch(0.36 0.05 52 / 70%), transparent 70%);

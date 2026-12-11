@@ -8,6 +8,7 @@ import { EmptyNote, PageHeader, Stamp } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { fmtDue, fmtTime, rs } from "@/lib/demo-data";
 import { useStore } from "@/lib/store";
+import { MessageMedia } from "@/components/message-media";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/inbox")({
@@ -106,7 +107,7 @@ function InboxPage() {
                   <div key={m.id} className={cn("flex", m.dir === "in" ? "justify-start" : "justify-end")}>
                     <div className={cn("note-drop max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-xs sm:max-w-[70%]", m.dir === "in" ? "rounded-bl-sm bg-card" : m.dir === "bot" ? "rounded-br-sm bg-note-mint text-note-ink" : "rounded-br-sm bg-espresso text-espresso-foreground")}>
                       {m.dir !== "in" ? <p className="mb-0.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider opacity-70">{m.dir === "bot" ? <><Bot className="size-3" /> Copilot</> : <><Hand className="size-3" /> You</>}</p> : null}
-                      {m.mediaUrl ? <img src={m.mediaUrl} alt="Photo sent in chat" className="mb-1.5 max-h-56 rounded-lg object-cover" loading="lazy" /> : null}
+                      <MessageMedia m={m} />
                       <p dir="auto" className={cn("whitespace-pre-line", isUrdu(m.text) && "urdu text-base")}>{m.text}</p>
                       {m.meta ? (
                         <details className="mt-1.5 text-xs">
