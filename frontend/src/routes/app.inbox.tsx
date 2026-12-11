@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bot, CheckCheck, FilePenLine, Hand, MonitorSmartphone, PauseCircle, PlayCircle, Send, TriangleAlert } from "lucide-react";
 import { z } from "zod";
 
+import { LangChip } from "@/components/lang-chip";
 import { EmptyNote, PageHeader, Stamp } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { fmtDue, fmtTime, rs } from "@/lib/demo-data";
@@ -72,7 +73,7 @@ function InboxPage() {
                   <button type="button" aria-current={t.customerId === activeId} onClick={() => void navigate({ to: ".", search: { c: t.customerId } })} className={cn("grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent", t.customerId === activeId && "bg-accent")}>
                     <span className="grid size-9 place-items-center rounded-full bg-kraft font-display text-sm font-semibold">{who?.name.split(" ").map((p) => p[0]).join("")}</span>
                     <span className="min-w-0">
-                      <span className="flex items-baseline justify-between gap-2"><span className={cn("truncate text-sm", t.unread ? "font-bold" : "font-semibold")}>{who?.name}</span><span className="shrink-0 text-[10px] text-muted-foreground">{last ? fmtTime(last.at) : ""}</span></span>
+                      <span className="flex items-baseline justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5"><span className={cn("truncate text-sm", t.unread ? "font-bold" : "font-semibold")}>{who?.name}</span><LangChip lang={who?.lang} className="shrink-0" /></span><span className="shrink-0 text-[10px] text-muted-foreground">{last ? fmtTime(last.at) : ""}</span></span>
                       <span className="block truncate text-xs text-muted-foreground" dir="auto">{last ? `${last.dir === "bot" ? "Copilot: " : last.dir === "owner" ? "You: " : ""}${last.text}` : "No messages yet"}</span>
                       <span className="mt-1 flex gap-1">
                         {t.escalated ? <span className="rounded-sm bg-primary/12 px-1.5 text-[10px] font-semibold text-primary">Escalated</span> : null}

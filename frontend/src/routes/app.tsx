@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 import { BackAndCrumbs, CommandPalette } from "@/components/navigation";
+import { Presenter } from "@/components/presenter";
 import { Logo, Stamp } from "@/components/paper";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -271,6 +272,7 @@ function Shell() {
         <BackAndCrumbs />
         <CommandPalette />
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          <Presenter />
           <SourcePill />
           <span className="rounded-sm border-[1.5px] border-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-primary" title="Everything shown is made-up demo data">Demo data</span>
           <Notifications />

@@ -14,6 +14,8 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 import { DeliveryPanel } from "@/components/delivery-panel";
+import { LangChip } from "@/components/lang-chip";
+import { OrderPrint } from "@/components/order-print";
 import { dayKey, useStore } from "@/lib/store";
 import { useCloser } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
@@ -36,6 +38,8 @@ const nextOf = (o: Order): Status | null => (o.allowed ? (o.allowed.find((x) => 
 const select = "h-9 rounded-md border border-input bg-card px-2.5 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring";
 
 function NoteFace({ order, name, tilt, lifted }: { order: Order; name: string; tilt: string; lifted?: boolean }) {
+  const { customers } = useStore();
+  const lang = customers.find((c) => c.id === order.customerId)?.lang;
   const h = hoursLeft(order.deadline);
   const active = order.status !== "delivered" && order.status !== "cancelled";
   return (
@@ -44,7 +48,7 @@ function NoteFace({ order, name, tilt, lifted }: { order: Order; name: string; t
         <p className="hand whitespace-nowrap text-[1.4rem] font-bold leading-none">{order.id}</p>
         <span className="flex items-center gap-1.5 opacity-70 [&_svg]:size-3.5" title={`${order.channel.replace("_", " ")} · ${order.fulfilment.replace("_", " ")}`}>{CHANNEL_ICON[order.channel]}{FULFIL_ICON[order.fulfilment]}</span>
       </div>
-      <p className="mt-1.5 truncate text-sm font-semibold">{name}</p>
+      <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold"><span className="truncate">{name}</span><LangChip lang={lang} /></p>
       <p className="hand mt-0.5 line-clamp-2 text-lg leading-tight">{order.items.map((i) => `${i.qty} × ${i.name}${i.variant ? ` (${i.variant})` : ""}`).join(", ")}</p>
       <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium">
         {active && h < 0 ? <Stamp tone="primary">Late</Stamp> : active && h < 2 ? <Stamp tone="ink">Due soon</Stamp> : null}
@@ -251,6 +255,7 @@ function OrderDetail({ order, name }: { order: Order; name: string }) {
           {order.fulfilment === "delivery" && ["in_production", "ready", "out_for_delivery"].includes(order.status) ? <Button variant="outline" onClick={() => assignRider(order.id)}><Bike /> Own rider (WhatsApp)</Button> : null}
           {order.status !== "cancelled" ? <Button variant="outline" onClick={() => notifyCustomer(order.id)}><Bell /> Update customer</Button> : null}
           {order.status !== "delivered" && order.status !== "cancelled" ? <EditOrder order={order} /> : null}
+          <OrderPrint order={order} name={name} />
           {(order.allowed ? order.allowed.includes("cancelled") : canCancel(order.status)) ? <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => moveOrder(order.id, "cancelled")}><X /> Cancel order</Button> : null}
         </div>
         <p className="-mt-3 text-xs text-muted-foreground">Rider and customer messages are drafted in the customer's language and wait in Approvals{s.settings.autoSend ? " (routine updates auto-send is on)" : ""}.</p>
