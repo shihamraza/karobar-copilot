@@ -1,0 +1,59 @@
+"""Application settings, read from environment variables / .env (NFR-SEC-1, SI-7)."""
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(ROOT / ".env", ROOT / "backend" / ".env"), extra="ignore"
+    )
+
+    # Core
+    database_url: str = f"sqlite:///{(ROOT / 'backend' / 'karobar.db').as_posix()}"
+    owner_pin: str = "1234"
+    staff_pin: str = "0000"
+    secret_key: str = "dev-only-change-me"
+    auth_disabled: bool = False  # local dev convenience; never in a shared deployment
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    log_level: str = "INFO"
+    scheduler_enabled: bool = True
+
+    # Mock switches (SI-7). AWS_MOCK=true means no AWS calls at all.
+    aws_mock: bool = True
+    aws_region: str = "us-east-1"
+    bedrock_model_id: str = "anthropic.claude-3-5-haiku-20241022-v1:0"
+    bedrock_timeout_s: float = 12.0
+    s3_bucket: str = ""
+    transcribe_language_codes: str = "ur-PK,en-US"
+    rekognition_min_interval_s: float = 2.0
+
+    # Messaging
+    whatsapp_enabled: bool = False
+    whatsapp_mock: bool = True
+    whatsapp_provider: str = "twilio"  # twilio | meta
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_whatsapp_from: str = ""  # e.g. whatsapp:+14155238886
+    meta_access_token: str = ""
+    meta_phone_number_id: str = ""
+    meta_app_secret: str = ""
+    meta_verify_token: str = "karobar-verify"
+    public_base_url: str = "http://localhost:8000"  # used for Twilio signature URL
+
+    # Bot
+    low_confidence_threshold: float = 0.6
+
+    @property
+    def cors_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

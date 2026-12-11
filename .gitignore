@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+backend/.venv/
+.venv/
+.pytest_cache/
+*.db
+*.db-shm
+*.db-wal
+backend/media/
+# Node
+node_modules/
+frontend/dist/
+# Env / secrets (NFR-SEC-1)
+.env
+.env.*
+!.env.example
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

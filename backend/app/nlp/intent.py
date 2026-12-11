@@ -1,0 +1,85 @@
+"""Rule-based intent detection (FR-BOT-2). Used in mock mode and as the Bedrock fallback.
+
+Spec intents: new_order, add_to_order, change_order, cancel_order, order_status,
+product_question, complaint, request_photo_or_media, language_switch, other.
+Internal extras (logged in DECISIONS.md): discount_request, refund_request, greeting,
+thanks, confirm_yes, confirm_no.
+"""
+from __future__ import annotations
+
+import re
+
+from app.nlp.language import detect_switch
+from app.nlp.normalize import normalize
+
+
+def _rx(*parts: str) -> re.Pattern:
+    return re.compile("|".join(parts))
+
+
+PHOTO = _rx(r"\b(pic|pics|picture|pictures|photo|photos|foto|tasveer|tasweer|tasvir|image|images|video|videos|dikha|dikhao|dikhaen|dikhayen|dikhaein|snap)\b",
+            r"تصویر|تصاویر|فوٹو|پک\b|ویڈیو|دکھا")
+DISCOUNT = _rx(r"\b(discount|disc|discunt|concession|riayat|sasta|sasti|rate kam|kam kar|kam karo|kam kardo|kam kr|kuch kam|less price|cheaper|bargain|deal)\b",
+               r"رعایت|ڈسکاؤنٹ|کم کر|سستا")
+REFUND = _rx(r"\b(refund|paise wapas|paisay wapas|paise wapis|paisay wapis|money back|wapas karo|return karo|return)\b", r"ریفنڈ|پیسے واپس")
+COMPLAINT = _rx(r"\b(complaint|complain|shikayat|kharab|bura|bekar|bakwas|worst|terrible|disappointed|ganda|thanda|cold food|galat|wrong|late tha|late aya|late hua|nahi aya|nahi aaya|missing|stale|baasi|basi|jal gaya|burnt|not happy|bad)\b",
+                r"شکایت|خراب|غلط|بیکار|ٹھنڈا|باسی")
+CANCEL = _rx(r"\b(cancel|cancle|cancell|kansal|mansookh|nahi chahiye ab|ab nahi chahiye|order khatam|cancel kar)\b", r"منسوخ|کینسل")
+STATUS = _rx(r"\b(order kahan|kahan hai|kahan he|kahan pohncha|kab aye ?ga|kab ayega|kab aaye ?ga|kab aayega|kab tak aye|kab milega|kab mile ?ga|status|where is my|track|kitni dair|kitna time|kitni der|order ka kya|ready hua|ready hai kya|pohanch|reached|arrive|arriving|eta)\b",
+           r"کہاں ہے|کب آئے|کب ملے|اسٹیٹس")
+CHANGE = _rx(r"\b(change|badal|badlo|badalna|tabdeel|instead|ki jagah|ke bajaye|replace|update order|modify|edit)\b", r"تبدیل|بدل")
+ADD = _rx(r"\b(add|add karo|add kar|aur bhi|bhi add|saath mein|saath main|plus|mazeed|ek aur|aur ek|also add|one more)\b", r"اور بھی|مزید|شامل")
+QUESTION = _rx(r"\b(price|prices|rate|rates|kitne ka|kitne ki|kitne ke|kitna ka|kitne mein|kitne main|how much|cost|menu|available|milega|milegi|milta|milti|hota hai|banate|bnate|kya hai|kya hain|flavou?rs?|options|kaun kaun|kon kon|timing|timings|khule|open|delivery charges|delivery fee)\b",
+             r"قیمت|کتنے کا|کتنے کی|مینو|ملے گا|ملتا|ریٹ")
+ORDER_WORDS = _rx(r"\b(order|chahiye|chahte|chahta|chahti|want|need|bhej do|bhejo|bhej dein|de do|dedo|dein|mangwana|mangwani|banwana|book|bana do|bana dein|i'?ll take|lena|leni|le lun|lunga|lungi)\b",
+                  r"چاہیے|آرڈر|بھیج|منگوانا|بنوانا")
+GREETING = _rx(r"^\s*(assalam o alaikum|assalam|asalam|salam|salaam|aoa|hi|hello|hey|السلام علیکم|سلام)[\s,!.]*(bhai|ji|sir|jee)?[\s,!.]*$")
+THANKS = _rx(r"\b(shukriya|thanks|thank you|thank u|jazakallah|jazak allah|meherbani)\b", r"شکریہ|جزاک")
+YES = _rx(r"^\s*(haan|haan ji|ji|ji haan|g|yes|yeah|yep|yup|ok|okay|okk|theek|theek hai|theek he|confirm|confirmed|done|sure|bilkul|zaroor|kar do|kardo|ho jaye|chalega|perfect|correct|sahi|sahi hai|ha|👍)[\s!.,]*(hai|he|ji|please|bhai|kar do|kardo|kar dein)?[\s!.,]*$",
+          r"^\s*(جی|ہاں|جی ہاں|ٹھیک|ٹھیک ہے|اوکے|کنفرم)[\s!.،]*(ہے)?[\s!.،]*$")
+NO = _rx(r"^\s*(nahi|no|nope|na|mat|ruko|wait|ghalat|galat|not correct|change)[\s!.,]*(ji|bhai|please|hai)?[\s!.,]*$", r"^\s*(نہیں|نہ|غلط)[\s!.،]*$")
+
+
+def detect_intent(text: str, has_items: bool = False, has_open_order: bool = False) -> str:
+    t = normalize(text)
+    if detect_switch(text):
+        return "language_switch"
+    if YES.search(t):
+        return "confirm_yes"
+    if NO.search(t):
+        return "confirm_no"
+    if PHOTO.search(t):
+        return "request_photo_or_media"
+    if REFUND.search(t):
+        return "refund_request"
+    if DISCOUNT.search(t):
+        return "discount_request"
+    if CANCEL.search(t):
+        return "cancel_order"
+    if COMPLAINT.search(t) and not has_items:
+        return "complaint"
+    if STATUS.search(t) and not has_items:
+        return "order_status"
+    if has_items and has_open_order and CHANGE.search(t):
+        return "change_order"
+    if has_items and has_open_order and ADD.search(t):
+        return "add_to_order"
+    if QUESTION.search(t) and (not has_items or "?" in t) and not ORDER_WORDS.search(t):
+        return "product_question"
+    if has_items or ORDER_WORDS.search(t):
+        return "new_order"
+    if GREETING.search(t):
+        return "greeting"
+    if THANKS.search(t):
+        return "thanks"
+    if t.strip() in ("?", "menu"):
+        return "product_question"
+    return "other"
+
+
+def is_yes(text: str) -> bool:
+    return bool(YES.search(normalize(text)))
+
+
+def is_no(text: str) -> bool:
+    return bool(NO.search(normalize(text)))

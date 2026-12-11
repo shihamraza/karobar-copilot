@@ -1,0 +1,42 @@
+# API handoff for B (frontend) and C (data/ops)
+
+Full contract: `docs/openapi.json` (regenerate: `python -m app.export_openapi` from `/backend`).
+Interactive docs while the server runs: http://localhost:8000/docs
+
+## Conventions
+- **Money:** integer **paisa** in every `*_paisa` field. Display `value / 100` as `Rs 1,234`.
+- **Time:** API datetimes are UTC with offset (`2026-12-12T12:00:00+00:00`). Show them in `settings.timezone` (Asia/Karachi). When you send a datetime, include an offset.
+- **Auth:** `POST /api/auth/login {"pin":"1234","role":"owner"}` → `{token}`. Send `Authorization: Bearer <token>`. Staff (waiter) uses `role:"staff"` with STAFF_PIN. For local dev, `AUTH_DISABLED=true` in `.env` skips auth.
+- **Live updates:** poll every 2 s (TanStack Query `refetchInterval: 2000`). Poll `/api/counts` for the sidebar badges.
+- **Demo badge:** `GET /api/dashboard` → `has_demo_data`, and every record has `is_demo`.
+- **Urdu text:** messages may be in Urdu script, so render with `dir="auto"`.
+
+## Screens → endpoints (B)
+| Screen | Endpoints |
+|---|---|
+| Login | `POST /api/auth/login` |
+| Chat simulator | `GET /api/simulator/customers`, `POST /api/simulator/send {customer_id, text}` or `{phone_or_handle, name, text}` for a brand-new customer. The response contains `replies[]`; each reply has `quick_replies` to show as buttons. Voice: `POST /api/simulator/voice?customer_id=&transcript_hint=` |
+| Inbox / thread | `GET /api/conversations`, `GET /api/conversations/{id}` (`messages[]` with `detected_language`, `intent`, `confidence`, `parser`, `extracted` for the collapsible panel), `POST …/reply {text}`, `POST …/pause {paused}`, `POST …/draft-message {text}` (goes to approvals) |
+| Order board | `GET /api/orders?include_closed=false`, `POST /api/orders/{id}/status {to_status}`. Use `allowed_transitions` for buttons and drop targets; a 409 means the move isn't allowed. Cards: `items_summary`, `deadline`, `is_overdue`, `is_due_soon`, `payment_status`, `source_channel` |
+| Order detail | `GET /api/orders/{id}` (events, customer, history), `PATCH /api/orders/{id}`, `POST …/payment`, `POST …/assign-rider`, `POST …/notify-customer` |
+| Calendar | `GET /api/orders?date_from=&date_to=` |
+| Approvals | `GET /api/approvals?status=pending`, `POST …/{id}/approve {edited_text?, note}`, `POST …/{id}/reject {note}` |
+| Notifications | `GET /api/notifications`, `POST …/{id}/read`, `POST /api/notifications/read-all`, `GET /api/owner-messages` (what the owner/rider "received" in mock mode) |
+| Escalations | `GET /api/escalations?status=open`, `POST …/{id}/resolve` |
+| Customers | `GET /api/customers?q=&owes=`, `GET /api/customers/{id}`, `PATCH` |
+| Products / recipes | `GET/POST /api/products`, `PATCH /api/products/{id}`, `GET /api/products/{id}/recipe`, `POST /api/recipes`, `DELETE /api/recipes/{id}` |
+| Inventory | `GET/POST /api/inventory`, `PATCH /api/inventory/{id}`, `POST …/{id}/adjust`, `GET /api/inventory/logs`, `GET /api/inventory/shopping-list` |
+| Finance / dashboard | `GET /api/finance`, `/api/finance/debtors`, `/api/dashboard`, `/api/dashboard/insights` (C fills these in) |
+| Schedule | `GET /api/schedule/capacity`, `GET /api/schedule/production` |
+| Settings | `GET/PATCH /api/settings`, `POST /api/demo/reset {preset}` |
+| Debug | `GET /api/debug/decisions` |
+
+## Hooks for C
+- **History seed:** create `backend/app/seed/history.py` with `generate(db, preset, days)`. `seed.reset_demo` calls it automatically. Flag every row `is_demo=True`. To create orders, use `services.orders.set_items` plus direct status, or `change_status` for events.
+- **Scheduled jobs:** create `backend/app/jobs/extra.py` with `register(scheduler)` (daily summary at `Business.summary_time`, etc.).
+- **Owner channel:** `services.notifications.send_to_owner_channel(db, to, text, kind="summary")`; for in-app alerts, `notify(db, type, title, body, link, dedupe_key=…)`.
+- **Bedrock insights:** `from app.aws.bedrock import get_bedrock; get_bedrock().insights(aggregates_dict)`. It returns a list of bullets, or None in mock mode (fall back to text built from rules).
+- **Stock:** `services.inventory` is yours to extend. The order flow calls `deduct_for_order` and `restore_for_order` inside the same transaction.
+- **Capacity:** `services.capacity`; the bot uses `has_room` and `next_available`.
+- **CCTV:** add `backend/app/routers/cctv.py` with `router`; `main.py` picks it up automatically if the file exists. Tables are in `models/cctv.py`, detection in `aws/rekognition.py`.
+- Analytics routes in `routers/analytics.py` are placeholders with final response models; replace their bodies.
