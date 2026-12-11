@@ -15,7 +15,7 @@
 | Inventory, capacity (base version) | A → C | ✅ Base done; C to extend |
 | Tests | A, C | ✅ 199 passing |
 | Outbound catalog photos (bot sends product images) | C | ✅ Merged to `main` (hybrid FR-BOT-11; Meta uploads photo bytes) |
-| Frontend (all screens) | B | ⏳ Not started |
+| Frontend (all screens) | B | 🟡 All screens built on mock data (`frontend/`); wiring to the API next |
 | 60-day demo history seed | C | ✅ Done (`seed/history.py`) |
 | Finance, dashboard, insights, production schedule, daily summary | C | ✅ Done (`services/analytics.py`, `jobs/extra.py`) |
 | AWS access (Bedrock, S3, Transcribe), WhatsApp number | C | ✅ Bedrock (Nova Lite) + S3 verified live 11 Dec · ✅ WhatsApp live via **Meta Cloud API** 12 Dec (Twilio not available in Pakistan) · voice notes via **Whisper** (DEC #30), off Transcribe |
@@ -94,17 +94,18 @@ Run all tests: `powershell -File dev.ps1 test`
 
 ## Person B: frontend
 
-**Done:** nothing yet
+**Done** (Sat 12 Dec, ~02:30)
+- `frontend/`: Vite + React 19 + TS + Tailwind v4 + shadcn/ui + TanStack Router/Query + @dnd-kit. Runs on :5173 (`cd frontend && npm install && npm run dev`)
+- Every UI-2 screen plus login (owner PIN 1234 / staff PIN 0000), chat simulator with demo script, inbox with bot-reasoning panel, sticky-note order board + list + detail, calendar, schedule & capacity, approvals with notes, notifications + "sent on WhatsApp" log, customers, inventory, products & recipes, finance, bot decision log, settings, bakery pack, restaurant floor, waiter / counter screen at `/staff`
+- Screen → requirement map in `frontend/README.md`
 
-**Next**
-1. Vite + React + Tailwind + shadcn shell, login, polling (`/api/counts` every 2 s)
-2. Chat simulator page (main demo screen)
-3. Order board (kanban), detail drawer
-4. Approvals, notifications, inbox/thread with the language, intent and confidence panel
-5. Inventory and shopping list, calendar, dashboard, customers, products, settings
-6. "Demo data" badge everywhere; Urdu text with `dir="auto"`
+**Mocked**
+- All data comes from an in-browser demo store and a frontend copy of the rule parser. `frontend/src/lib/api.ts` has a typed client for every endpoint in `API.md`, not called yet
 
-Start from [`API.md`](API.md). For local dev, set `AUTH_DISABLED=true` in `.env` to skip login.
+**Next** (full plan in [`PROMPT-frontend-v2.md`](PROMPT-frontend-v2.md))
+1. Wire the spine to the API: login, simulator, board, approvals, notifications, inbox (AC-1 to AC-5), then the rest, with 2 s polling and a mock fallback
+2. Back buttons / routed order and customer detail
+3. Delivery booking with mock courier and live map; camera table monitoring (needs `routers/cctv.py` from C)
 
 ## Person C: AWS, data and ops
 

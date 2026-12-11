@@ -1,0 +1,62 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { Delete, KeyRound, Lock } from "lucide-react";
+import { z } from "zod";
+
+import { Logo, Stamp } from "@/components/paper";
+import { Button } from "@/components/ui/button";
+import { DEMO_PINS, login, type Role } from "@/lib/auth";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/login")({
+  validateSearch: z.object({ role: z.enum(["owner", "staff"]).optional() }),
+  head: () => ({ meta: [{ title: "Unlock the ledger — Karobar Copilot" }] }),
+  component: LoginPage,
+});
+
+function LoginPage() {
+  const search = Route.useSearch();
+  const navigate = useNavigate();
+  const [role, setRole] = useState<Role>(search.role ?? "owner");
+  const [pin, setPin] = useState("");
+  const [error, setError] = useState(false);
+  const submit = (value: string) => {
+    if (login(value, role)) void navigate({ to: role === "owner" ? "/app" : "/staff" });
+    else { setError(true); setPin(""); }
+  };
+  const press = (d: string) => {
+    setError(false);
+    const next = (pin + d).slice(0, 4);
+    setPin(next);
+    if (next.length === 4) submit(next);
+  };
+  return (
+    <main className="tex-kraft grid min-h-screen place-items-center px-4 py-10">
+      <div className="paper-card deckle w-full max-w-sm p-7 shadow-[var(--shadow-lift)]">
+        <Link to="/" className="flex items-center gap-2.5 font-display text-lg font-semibold"><Logo /> Karobar Copilot</Link>
+        <p className="hand mt-6 text-2xl text-primary">{role === "owner" ? "Welcome back" : "Waiter screen"}</p>
+        <h1 className="font-display text-3xl font-semibold">Unlock the ledger</h1>
+        <div className="mt-4 flex rounded-full border border-border bg-muted p-0.5 text-sm" role="group" aria-label="Who is signing in">
+          {(["owner", "staff"] as const).map((r) => (
+            <button key={r} type="button" aria-pressed={role === r} onClick={() => { setRole(r); setPin(""); setError(false); }} className={cn("flex-1 rounded-full px-3 py-1.5 font-medium", role === r ? "bg-card shadow-xs" : "text-muted-foreground")}>{r === "owner" ? "Owner" : "Staff / waiter"}</button>
+          ))}
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); submit(pin); }}>
+          <label className="mt-5 block text-sm font-medium" htmlFor="pin">4-digit PIN</label>
+          <div className="mt-2 flex items-center gap-2">
+            <Lock className="size-4 text-muted-foreground" />
+            <input id="pin" inputMode="numeric" autoComplete="off" type="password" maxLength={4} value={pin} onChange={(e) => { setError(false); const v = e.target.value.replace(/\D/g, "").slice(0, 4); setPin(v); if (v.length === 4) submit(v); }} aria-invalid={error} aria-describedby="pin-hint" className={cn("h-12 w-full rounded-md border bg-card px-4 text-center font-display text-2xl tracking-[0.6em]", error ? "border-destructive" : "border-input")} />
+          </div>
+          {error ? <p className="mt-2 text-sm text-destructive" role="alert">That PIN didn't match. Try again.</p> : null}
+          <div className="mt-4 grid grid-cols-3 gap-2">
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => <button key={d} type="button" onClick={() => press(d)} className="h-12 rounded-md border border-border bg-paper font-display text-xl hover:bg-accent">{d}</button>)}
+            <button type="button" aria-label="Delete last digit" onClick={() => setPin((p) => p.slice(0, -1))} className="grid h-12 place-items-center rounded-md border border-border bg-paper hover:bg-accent"><Delete className="size-5" /></button>
+            <button type="button" onClick={() => press("0")} className="h-12 rounded-md border border-border bg-paper font-display text-xl hover:bg-accent">0</button>
+            <Button type="submit" className="h-12" disabled={pin.length !== 4}><KeyRound /> Enter</Button>
+          </div>
+        </form>
+        <p id="pin-hint" className="mt-5 flex items-center gap-2 text-xs text-muted-foreground"><Stamp tone="mustard">Demo</Stamp> Owner PIN {DEMO_PINS.owner} · staff PIN {DEMO_PINS.staff}</p>
+      </div>
+    </main>
+  );
+}

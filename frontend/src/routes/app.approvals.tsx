@@ -1,0 +1,89 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { Check, MessageSquare, X } from "lucide-react";
+
+import { EmptyNote, PageHeader, Paper, Stamp } from "@/components/paper";
+import { Button } from "@/components/ui/button";
+import { fmtDue, type Approval } from "@/lib/demo-data";
+import { useStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/app/approvals")({ head: () => ({ meta: [{ title: "Approvals — Karobar Copilot" }] }), component: ApprovalsPage });
+
+const TYPE: Record<Approval["type"], string> = { status_update: "Customer update", rider: "Rider message", discount: "Discount offer", refund: "Refund", reminder: "Payment reminder", proactive: "Message to customer", cancellation: "Cancellation notice" };
+
+function Draft({ a, i }: { a: Approval; i: number }) {
+  const { decideApproval } = useStore();
+  const [body, setBody] = useState(a.body);
+  const [note, setNote] = useState("");
+  const edited = body.trim() !== a.body;
+  return (
+    <article className={cn("sticky tape bg-paper p-5 text-foreground", i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]")}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">{TYPE[a.type]}</p>
+          <h3 className="truncate font-display text-lg font-semibold">{a.title}</h3>
+          <p className="text-xs text-muted-foreground">To: {a.to}{a.orderId ? ` · ${a.orderId}` : ""}</p>
+        </div>
+        <Stamp tone="ink">Draft</Stamp>
+      </div>
+      <label className="mt-3 block">
+        <span className="sr-only">Message draft</span>
+        <textarea dir="auto" value={body} onChange={(e) => setBody(e.target.value)} maxLength={600} rows={4} className={cn("ledger-lines w-full resize-none bg-transparent px-1 text-sm leading-8 focus-visible:outline-2 focus-visible:outline-ring", /[\u0600-\u06FF]/.test(body) ? "urdu" : "hand text-xl")} />
+      </label>
+      <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} aria-label="Note for the decision log" placeholder="Note for the log (optional)" className="mt-2 h-8 w-full rounded-md border border-dashed border-border bg-transparent px-2 text-xs" />
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button size="sm" disabled={!body.trim()} onClick={() => decideApproval(a.id, "approved", body.trim(), note.trim() || undefined)}><Check /> {edited ? "Save edit & approve" : "Approve & send"}</Button>
+        <Button size="sm" variant="outline" onClick={() => decideApproval(a.id, "rejected", undefined, note.trim() || undefined)}><X /> Reject</Button>
+      </div>
+    </article>
+  );
+}
+
+function ApprovalsPage() {
+  const { approvals, escalations, customers, resolveEscalation } = useStore();
+  const pending = approvals.filter((a) => a.status === "pending");
+  const decided = approvals.filter((a) => a.status !== "pending");
+  const open = escalations.filter((e) => e.status === "open");
+  return (
+    <>
+      <PageHeader kicker="Nothing risky leaves without your signature" title="Approvals" sub="Messages to customers and riders, discounts and refunds wait here until you approve, edit or reject them." />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div>
+          <h2 className="mb-4 font-display text-xl font-semibold">Waiting for you <span className="hand text-2xl text-primary">({pending.length})</span></h2>
+          {pending.length === 0 ? <EmptyNote>The tray is empty. Nothing to sign.</EmptyNote> : <div className="grid gap-6 md:grid-cols-2">{pending.map((a, i) => <Draft key={a.id} a={a} i={i} />)}</div>}
+        </div>
+        <div className="grid content-start gap-4">
+          <Paper title="Escalated by the bot" icon={<MessageSquare />}>
+            {open.length === 0 ? <EmptyNote>No one is waiting.</EmptyNote> : (
+              <ul className="divide-y divide-border">
+                {open.map((e) => (
+                  <li key={e.id} className="py-3">
+                    <p className="text-sm font-semibold">{customers.find((c) => c.id === e.customerId)?.name} <span className="ml-1 text-[11px] font-semibold uppercase tracking-wider text-primary">{e.reason.replaceAll("_", " ")}</span></p>
+                    <p dir="auto" className="hand mt-0.5 text-xl leading-tight text-muted-foreground">“{e.summary}”</p>
+                    <div className="mt-2 flex gap-2">
+                      <Button asChild size="sm" variant="outline"><Link to="/app/inbox" search={{ c: e.customerId }}>Open thread</Link></Button>
+                      <Button size="sm" variant="ghost" onClick={() => resolveEscalation(e.id)}>Mark resolved</Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paper>
+          <Paper title="Decision ledger">
+            {decided.length === 0 ? <p className="text-sm text-muted-foreground">Every approval and rejection is written down here.</p> : (
+              <ul className="space-y-3">
+                {decided.map((a) => (
+                  <li key={a.id} className="note-drop flex items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0"><span className="block truncate font-medium">{a.title}</span><span className="block text-xs text-muted-foreground">{a.decidedAt ? fmtDue(a.decidedAt) : ""}{a.note ? ` · ${a.note}` : ""}</span></span>
+                    <Stamp tone={a.status === "approved" ? "sage" : "primary"}>{a.status}</Stamp>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Paper>
+        </div>
+      </div>
+    </>
+  );
+}
