@@ -45,7 +45,7 @@ test("consent first, then occupied after N checks, staff ping on /staff, tap sto
   // The tap stops the timer and is recorded against Rubina (FR-RST-7, FR-RST-10).
   await banner.getByRole("button", { name: "I'm on it" }).click();
   await expect(banner).toHaveCount(0);
-  await expect(page.getByTestId("table-card-2")).toContainText("attended by Rubina", { timeout: 10_000 });
+  await expect(page.getByTestId("table-card-2")).toContainText(/attended by Rubina/i, { timeout: 10_000 });
   await expect(zone).toContainText("attended by Rubina");
   await expect(page.getByTestId("cctv-log")).toContainText("attended by Rubina");
   await expect(page.getByTestId("attend-stats")).toContainText("(1 today)");
@@ -75,7 +75,7 @@ test("the on-device detector loads from /models with no CDN and runs", async ({ 
 test("the scripted demo is still there as the fallback", async ({ page }) => {
   test.setTimeout(60_000);
   await openCamera(page, "fake");
-  await page.getByRole("button", { name: "Scripted demo" }).click();
+  await page.getByLabel("Source").selectOption("scripted");
   await page.getByRole("button", { name: "Run scripted demo" }).click();
   await expect(page.getByTestId("zone-2")).toHaveAttribute("data-phase", "occupied", { timeout: 30_000 });
 });

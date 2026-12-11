@@ -49,12 +49,13 @@ export function startLoop(o: LoopOpts): () => void {
       g.setLineDash([]);
       const label = `#${t.id}`;
       const tw = g.measureText(label).width + 14;
-      const ty = Math.max(0, y - 34);
-      g.fillStyle = C.tag; g.fillRect(x - 1.5, ty, Math.max(tw, 60), 30);
-      g.fillStyle = C.box; g.fillText(label, x + 6, ty + 22);
+      const ty = y >= 36 ? y - 36 : y + 4; // inside the box when it touches the top edge
+      const tx = Math.max(0, x - 1.5) + (y >= 36 ? 0 : 4);
+      g.fillStyle = C.tag; g.fillRect(tx, ty, Math.max(tw, 60), 30);
+      g.fillStyle = C.box; g.fillText(label, tx + 7, ty + 22);
       // confidence bar under the tag
-      g.fillStyle = C.ink; g.fillRect(x - 1.5, ty + 30, Math.max(tw, 60), 5);
-      g.fillStyle = t.box.score >= 0.6 ? C.box : C.low; g.fillRect(x - 1.5, ty + 30, Math.max(tw, 60) * Math.min(1, t.box.score), 5);
+      g.fillStyle = C.ink; g.fillRect(tx, ty + 30, Math.max(tw, 60), 5);
+      g.fillStyle = t.box.score >= 0.6 ? C.box : C.low; g.fillRect(tx, ty + 30, Math.max(tw, 60) * Math.min(1, t.box.score), 5);
     }
     g.globalAlpha = 1;
   };
