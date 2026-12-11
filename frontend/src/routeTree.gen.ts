@@ -19,6 +19,7 @@ import { Route as AppCalendarRouteImport } from './routes/app.calendar'
 import { Route as AppCatalogRouteImport } from './routes/app.catalog'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
 import { Route as AppDebugRouteImport } from './routes/app.debug'
+import { Route as AppDeliveriesRouteImport } from './routes/app.deliveries'
 import { Route as AppFinanceRouteImport } from './routes/app.finance'
 import { Route as AppInboxRouteImport } from './routes/app.inbox'
 import { Route as AppInventoryRouteImport } from './routes/app.inventory'
@@ -27,6 +28,7 @@ import { Route as AppPackRouteImport } from './routes/app.pack'
 import { Route as AppScheduleRouteImport } from './routes/app.schedule'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
 import { Route as AppSimulatorRouteImport } from './routes/app.simulator'
+import { Route as TrackTokenRouteImport } from './routes/track.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -78,6 +80,11 @@ const AppDebugRoute = AppDebugRouteImport.update({
   path: '/debug',
   getParentRoute: () => AppRoute,
 } as any)
+const AppDeliveriesRoute = AppDeliveriesRouteImport.update({
+  id: '/deliveries',
+  path: '/deliveries',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppFinanceRoute = AppFinanceRouteImport.update({
   id: '/finance',
   path: '/finance',
@@ -118,6 +125,11 @@ const AppSimulatorRoute = AppSimulatorRouteImport.update({
   path: '/simulator',
   getParentRoute: () => AppRoute,
 } as any)
+const TrackTokenRoute = TrackTokenRouteImport.update({
+  id: '/track/$token',
+  path: '/track/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -129,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/app/catalog': typeof AppCatalogRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/debug': typeof AppDebugRoute
+  '/app/deliveries': typeof AppDeliveriesRoute
   '/app/finance': typeof AppFinanceRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/inventory': typeof AppInventoryRoute
@@ -137,6 +150,7 @@ export interface FileRoutesByFullPath {
   '/app/schedule': typeof AppScheduleRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/simulator': typeof AppSimulatorRoute
+  '/track/$token': typeof TrackTokenRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRoutesByTo {
@@ -148,6 +162,7 @@ export interface FileRoutesByTo {
   '/app/catalog': typeof AppCatalogRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/debug': typeof AppDebugRoute
+  '/app/deliveries': typeof AppDeliveriesRoute
   '/app/finance': typeof AppFinanceRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/inventory': typeof AppInventoryRoute
@@ -156,6 +171,7 @@ export interface FileRoutesByTo {
   '/app/schedule': typeof AppScheduleRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/simulator': typeof AppSimulatorRoute
+  '/track/$token': typeof TrackTokenRoute
   '/app': typeof AppIndexRoute
 }
 export interface FileRoutesById {
@@ -169,6 +185,7 @@ export interface FileRoutesById {
   '/app/catalog': typeof AppCatalogRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/debug': typeof AppDebugRoute
+  '/app/deliveries': typeof AppDeliveriesRoute
   '/app/finance': typeof AppFinanceRoute
   '/app/inbox': typeof AppInboxRoute
   '/app/inventory': typeof AppInventoryRoute
@@ -177,6 +194,7 @@ export interface FileRoutesById {
   '/app/schedule': typeof AppScheduleRoute
   '/app/settings': typeof AppSettingsRoute
   '/app/simulator': typeof AppSimulatorRoute
+  '/track/$token': typeof TrackTokenRoute
   '/app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
@@ -191,6 +209,7 @@ export interface FileRouteTypes {
     | '/app/catalog'
     | '/app/customers'
     | '/app/debug'
+    | '/app/deliveries'
     | '/app/finance'
     | '/app/inbox'
     | '/app/inventory'
@@ -199,6 +218,7 @@ export interface FileRouteTypes {
     | '/app/schedule'
     | '/app/settings'
     | '/app/simulator'
+    | '/track/$token'
     | '/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -210,6 +230,7 @@ export interface FileRouteTypes {
     | '/app/catalog'
     | '/app/customers'
     | '/app/debug'
+    | '/app/deliveries'
     | '/app/finance'
     | '/app/inbox'
     | '/app/inventory'
@@ -218,6 +239,7 @@ export interface FileRouteTypes {
     | '/app/schedule'
     | '/app/settings'
     | '/app/simulator'
+    | '/track/$token'
     | '/app'
   id:
     | '__root__'
@@ -230,6 +252,7 @@ export interface FileRouteTypes {
     | '/app/catalog'
     | '/app/customers'
     | '/app/debug'
+    | '/app/deliveries'
     | '/app/finance'
     | '/app/inbox'
     | '/app/inventory'
@@ -238,6 +261,7 @@ export interface FileRouteTypes {
     | '/app/schedule'
     | '/app/settings'
     | '/app/simulator'
+    | '/track/$token'
     | '/app/'
   fileRoutesById: FileRoutesById
 }
@@ -246,6 +270,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   StaffRoute: typeof StaffRoute
+  TrackTokenRoute: typeof TrackTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -320,6 +345,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDebugRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/deliveries': {
+      id: '/app/deliveries'
+      path: '/deliveries'
+      fullPath: '/app/deliveries'
+      preLoaderRoute: typeof AppDeliveriesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/finance': {
       id: '/app/finance'
       path: '/finance'
@@ -376,6 +408,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSimulatorRouteImport
       parentRoute: typeof AppRoute
     }
+    '/track/$token': {
+      id: '/track/$token'
+      path: '/track/$token'
+      fullPath: '/track/$token'
+      preLoaderRoute: typeof TrackTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -385,6 +424,7 @@ interface AppRouteChildren {
   AppCatalogRoute: typeof AppCatalogRoute
   AppCustomersRoute: typeof AppCustomersRoute
   AppDebugRoute: typeof AppDebugRoute
+  AppDeliveriesRoute: typeof AppDeliveriesRoute
   AppFinanceRoute: typeof AppFinanceRoute
   AppInboxRoute: typeof AppInboxRoute
   AppInventoryRoute: typeof AppInventoryRoute
@@ -402,6 +442,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppCatalogRoute: AppCatalogRoute,
   AppCustomersRoute: AppCustomersRoute,
   AppDebugRoute: AppDebugRoute,
+  AppDeliveriesRoute: AppDeliveriesRoute,
   AppFinanceRoute: AppFinanceRoute,
   AppInboxRoute: AppInboxRoute,
   AppInventoryRoute: AppInventoryRoute,
@@ -420,6 +461,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   StaffRoute: StaffRoute,
+  TrackTokenRoute: TrackTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import {
-  BarChart3, Bell, BookOpen, Bot, CalendarClock, CalendarDays, ChefHat, ChevronsUpDown, ClipboardCheck, CookingPot, Home, LayoutDashboard,
+  BarChart3, Bell, Bike, BookOpen, Bot, CalendarClock, CalendarDays, ChefHat, ChevronsUpDown, ClipboardCheck, CookingPot, Home, LayoutDashboard,
   LogOut, Menu, MessagesSquare, MonitorSmartphone, MoreHorizontal, Package, Search, Send, Settings, StickyNote, Store, Users, Wallet,
 } from "lucide-react";
 
@@ -13,6 +13,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { logout, session } from "@/lib/auth";
 import { BUSINESSES, fmtDue, type BizType } from "@/lib/demo-data";
 import { useDataSource } from "@/lib/data-source";
+import { stateOf, useDeliveries } from "@/lib/delivery";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -53,12 +54,15 @@ function useNav(): { group: string; items: NavItem[] }[] {
   const unread = threads.reduce((n, t) => n + t.unread, 0);
   const open = orders.filter((o) => o.status !== "delivered" && o.status !== "cancelled").length;
   const low = inventory.filter((i) => i.qty <= i.low).length;
+  const { jobs, now } = useDeliveries();
+  const onRoad = jobs.filter((j) => !["delivered", "cancelled", "failed"].includes(stateOf(j, now).state)).length;
   const groups: { group: string; items: NavItem[] }[] = [
     { group: "Today", items: [
       { to: "/app", label: "Overview", icon: <LayoutDashboard />, badge: 0 },
       { to: "/app/simulator", label: "Chat simulator", icon: <MonitorSmartphone />, badge: 0 },
       { to: "/app/inbox", label: "Inbox", icon: <MessagesSquare />, badge: unread },
       { to: "/app/orders", label: "Order board", icon: <StickyNote />, badge: open },
+      { to: "/app/deliveries", label: "Deliveries", icon: <Bike />, badge: onRoad },
     ] },
     { group: "Plan", items: [
       { to: "/app/calendar", label: "Calendar", icon: <CalendarDays />, badge: 0 },

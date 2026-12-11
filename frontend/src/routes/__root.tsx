@@ -4,6 +4,7 @@ import { HeadContent, Link, Outlet, createRootRouteWithContext, useRouter, type 
 import { Logo } from "@/components/paper";
 import { Toaster } from "@/components/ui/sonner";
 import { DataProvider } from "@/lib/data-source";
+import { DeliveryProvider } from "@/lib/delivery";
 
 function NotFound() {
   return (
@@ -39,7 +40,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   component: () => (
     <DataProvider>
       <HeadContent />
-      <Outlet />
+      <DeliveryProvider>
+        <Outlet />
+      </DeliveryProvider>
       <div className="grain-overlay" aria-hidden="true" />
       <Toaster position="bottom-right" richColors={false} />
     </DataProvider>

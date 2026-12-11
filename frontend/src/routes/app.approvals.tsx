@@ -5,6 +5,8 @@ import { Check, MessageSquare, X } from "lucide-react";
 import { EmptyNote, PageHeader, Paper, Stamp } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { fmtDue, type Approval } from "@/lib/demo-data";
+import { ApproveBookingCard } from "@/components/delivery-panel";
+import { stateOf, useDeliveries } from "@/lib/delivery";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -45,13 +47,16 @@ function ApprovalsPage() {
   const pending = approvals.filter((a) => a.status === "pending");
   const decided = approvals.filter((a) => a.status !== "pending");
   const open = escalations.filter((e) => e.status === "open");
+  const { jobs, now } = useDeliveries();
+  const bookings = jobs.filter((j) => stateOf(j, now).state === "awaiting_approval");
   return (
     <>
       <PageHeader kicker="Nothing risky leaves without your signature" title="Approvals" sub="Messages to customers and riders, discounts and refunds wait here until you approve, edit or reject them." />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
-          <h2 className="mb-4 font-display text-xl font-semibold">Waiting for you <span className="hand text-2xl text-primary">({pending.length})</span></h2>
-          {pending.length === 0 ? <EmptyNote>The tray is empty. Nothing to sign.</EmptyNote> : <div className="grid gap-6 md:grid-cols-2">{pending.map((a, i) => <Draft key={a.id} a={a} i={i} />)}</div>}
+          <h2 className="mb-4 font-display text-xl font-semibold">Waiting for you <span className="hand text-2xl text-primary">({pending.length + bookings.length})</span></h2>
+          {bookings.length ? <div className="mb-5 grid gap-3 md:grid-cols-2">{bookings.map((j) => <ApproveBookingCard key={j.id} job={j} />)}</div> : null}
+          {pending.length === 0 && bookings.length === 0 ? <EmptyNote>The tray is empty. Nothing to sign.</EmptyNote> : <div className="grid gap-6 md:grid-cols-2">{pending.map((a, i) => <Draft key={a.id} a={a} i={i} />)}</div>}
         </div>
         <div className="grid content-start gap-4">
           <Paper title="Escalated by the bot" icon={<MessageSquare />}>

@@ -12,6 +12,7 @@ export const SECTIONS: { to: string; label: string; icon: React.ReactNode; key?:
   { to: "/app/simulator", label: "Chat simulator", icon: <MonitorSmartphone />, key: "s" },
   { to: "/app/inbox", label: "Inbox", icon: <MessagesSquare />, key: "i" },
   { to: "/app/orders", label: "Order board", icon: <StickyNote />, key: "o" },
+  { to: "/app/deliveries", label: "Deliveries", icon: <StickyNote />, key: "d" },
   { to: "/app/calendar", label: "Calendar", icon: <CalendarDays />, key: "c" },
   { to: "/app/schedule", label: "Schedule & capacity", icon: <CalendarClock /> },
   { to: "/app/approvals", label: "Approvals", icon: <ClipboardCheck />, key: "a" },

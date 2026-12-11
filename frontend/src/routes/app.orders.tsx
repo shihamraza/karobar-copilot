@@ -13,6 +13,7 @@ import { BOARD_STATUSES, canCancel, nextStatus, type Fulfilment, type Status } f
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
+import { DeliveryPanel } from "@/components/delivery-panel";
 import { dayKey, useStore } from "@/lib/store";
 import { useCloser } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
@@ -247,12 +248,14 @@ function OrderDetail({ order, name }: { order: Order; name: string }) {
 
         <div className="flex flex-wrap gap-2">
           {next ? <Button onClick={() => moveOrder(order.id, next)}>Move to {statusLabel(next, biz)} <ArrowRight /></Button> : null}
-          {order.fulfilment === "delivery" && ["in_production", "ready", "out_for_delivery"].includes(order.status) ? <Button variant="outline" onClick={() => assignRider(order.id)}><Bike /> Assign rider</Button> : null}
+          {order.fulfilment === "delivery" && ["in_production", "ready", "out_for_delivery"].includes(order.status) ? <Button variant="outline" onClick={() => assignRider(order.id)}><Bike /> Own rider (WhatsApp)</Button> : null}
           {order.status !== "cancelled" ? <Button variant="outline" onClick={() => notifyCustomer(order.id)}><Bell /> Update customer</Button> : null}
           {order.status !== "delivered" && order.status !== "cancelled" ? <EditOrder order={order} /> : null}
           {(order.allowed ? order.allowed.includes("cancelled") : canCancel(order.status)) ? <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => moveOrder(order.id, "cancelled")}><X /> Cancel order</Button> : null}
         </div>
         <p className="-mt-3 text-xs text-muted-foreground">Rider and customer messages are drafted in the customer's language and wait in Approvals{s.settings.autoSend ? " (routine updates auto-send is on)" : ""}.</p>
+
+        <DeliveryPanel order={order} customer={name} />
 
         <div>
           <h3 className="mb-2 font-display text-base font-semibold">Customer history</h3>
