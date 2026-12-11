@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { ArrowLeft, BellRing, ChefHat, ClipboardList, Clock, LayoutGrid, LogOut, Minus, Plus, Send, Timer, Trophy, UserRound, UtensilsCrossed } from "lucide-react";
 import { z } from "zod";
 
@@ -12,6 +12,11 @@ import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 type Tab = "floor" | "order" | "ready" | "shift";
+
+// Optional CCTV module (FR-RST): live-camera ping banner. Found with import.meta.glob so the staff screen
+// still builds when src/lib/cctv/ is deleted (NFR-MAIN-4); it renders nothing unless a camera is live.
+const cctvBanner = Object.values(import.meta.glob<{ default: React.ComponentType<{ name: string; lang: "en" | "ru" }> }>("../lib/cctv/staff-banner.tsx"))[0];
+const CctvBanner = cctvBanner ? lazy(cctvBanner) : null;
 
 // Staff screen labels in English or Roman Urdu (FR-CAT-3 language preferences), remembered per device.
 const RU: Record<string, string> = {
@@ -77,6 +82,7 @@ function StaffScreen() {
         <Button size="icon" variant="ghost" aria-label="Lock screen" onClick={() => { logout(); void navigate({ to: "/login", search: { role: "staff" } }); }}><LogOut /></Button>
       </header>
 
+      {CctvBanner ? <Suspense fallback={null}><CctvBanner name={name} lang={staffLang} /></Suspense> : null}
       <ShiftStrip name={name} restaurant={restaurant} now={now} onGo={go} />
 
       <nav aria-label="Staff sections" className="mx-auto hidden max-w-6xl gap-2 px-4 pt-4 sm:px-6 md:flex">
