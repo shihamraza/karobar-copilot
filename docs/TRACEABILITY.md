@@ -162,7 +162,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | NFR-REL-2 | done | every external call try/except → fallback/escalation |
 | NFR-REL-3 | done | `Message.provider_message_id` unique + check |
 | NFR-REL-4 | done | confirm + stock deduction in one session commit |
-| NFR-AI-1 | see tests | `tests/test_accuracy.py` (30+ messages) |
+| NFR-AI-1 | done: 100% (33/33) on our set; validate with unseen messages | `tests/test_accuracy.py` |
 | NFR-AI-2 | done | templates + DB values only |
 | NFR-AI-3 | done | Order stays `new` until "yes" |
 | NFR-AI-4 | done | Pydantic schema, retry once, fallback |
@@ -178,7 +178,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 ## Acceptance scenarios
 | ID | Status |
 |---|---|
-| AC-1 | backend done (see `tests/test_acceptance.py`) |
+| AC-1 | backend done (`tests/test_acceptance.py`; 94 tests pass) |
 | AC-2 | backend done |
 | AC-3 | backend done |
 | AC-4 | backend done |

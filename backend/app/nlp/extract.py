@@ -258,6 +258,8 @@ def parse_order(text: str, catalog: Catalog, now: datetime, open_hour: int = 9, 
             i += 1
             continue
         m = catalog.match_at(toks, i)
+        if m and m[1] == 1 and word_value(toks[i]) is not None and i + 1 < len(toks) and catalog.match_at(toks, i + 1):
+            m = None  # "chay samosay": number word before a product
         if m:
             p, n, fuzzy = m
             matches.append((i, i + n, p, fuzzy))
@@ -283,6 +285,9 @@ def parse_order(text: str, catalog: Catalog, now: datetime, open_hour: int = 9, 
             if toks[j] in UNITS and j - 1 >= 0 and word_value(toks[j - 1]) is not None:
                 continue  # let the number before the unit be read ("1.5 litre")
             q = read_quantity(toks, j)
+            if q is not None and q.span[1] > s and j + 1 == s and word_value(toks[j]) is not None:
+                from app.nlp.numbers import Quantity
+                q = Quantity(word_value(toks[j]), None, (j, j + 1))
             if q is not None and q.span[1] <= s + 0 and all(x not in vused_abs for x in range(*q.span)):
                 gap = [toks[x] for x in range(q.span[1], s) if x not in vused_abs]
                 if all(g in ("extra", "aur", "more", "x", "×", "wala", "wali", "wale", "ka", "ki", "ke", "of") or g in catalog.variant_words for g in gap):

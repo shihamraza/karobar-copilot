@@ -5,7 +5,7 @@ Interactive docs while the server runs: http://localhost:8000/docs
 
 ## Conventions
 - **Money:** integer **paisa** in every `*_paisa` field. Display `value / 100` as `Rs 1,234`.
-- **Time:** API datetimes are UTC with offset (`2026-12-12T12:00:00+00:00`). Show them in `settings.timezone` (Asia/Karachi). When you send a datetime, include an offset.
+- **Time:** API datetimes are UTC (`2026-12-12T12:00:00Z`). Show them in `settings.timezone` (Asia/Karachi). When you send a datetime, include an offset.
 - **Auth:** `POST /api/auth/login {"pin":"1234","role":"owner"}` → `{token}`. Send `Authorization: Bearer <token>`. Staff (waiter) uses `role:"staff"` with STAFF_PIN. For local dev, `AUTH_DISABLED=true` in `.env` skips auth.
 - **Live updates:** poll every 2 s (TanStack Query `refetchInterval: 2000`). Poll `/api/counts` for the sidebar badges.
 - **Demo badge:** `GET /api/dashboard` → `has_demo_data`, and every record has `is_demo`.

@@ -28,7 +28,7 @@ SNACKS = [
                   "ur": ["سموسہ", "سموسے", "سموسا"]},
          recipe={"Potatoes": 0.05, "Flour": 0.03, "Cooking oil": 0.02}),
     dict(name="Chai", category="Drinks", price=120, unit="cup",
-         aliases={"en": ["chai", "tea", "doodh patti", "milk tea"], "roman": ["chaye", "chaey", "chae", "chay"],
+         aliases={"en": ["chai", "tea", "teas", "doodh patti", "milk tea"], "roman": ["chaye", "chaey", "chae", "chay"],
                   "ur": ["چائے", "چاے"]},
          recipe={"Milk": 0.2, "Tea leaves": 0.01, "Sugar": 0.015}),
 ]

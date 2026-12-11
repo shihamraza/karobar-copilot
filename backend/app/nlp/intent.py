@@ -35,8 +35,11 @@ ORDER_WORDS = _rx(r"\b(order|chahiye|chahte|chahta|chahti|want|need|bhej do|bhej
                   r"چاہیے|آرڈر|بھیج|منگوانا|بنوانا")
 GREETING = _rx(r"^\s*(assalam o alaikum|assalam|asalam|salam|salaam|aoa|hi|hello|hey|السلام علیکم|سلام)[\s,!.]*(bhai|ji|sir|jee)?[\s,!.]*$")
 THANKS = _rx(r"\b(shukriya|thanks|thank you|thank u|jazakallah|jazak allah|meherbani)\b", r"شکریہ|جزاک")
-YES = _rx(r"^\s*(haan|haan ji|ji|ji haan|g|yes|yeah|yep|yup|ok|okay|okk|theek|theek hai|theek he|confirm|confirmed|done|sure|bilkul|zaroor|kar do|kardo|ho jaye|chalega|perfect|correct|sahi|sahi hai|ha|👍)[\s!.,]*(hai|he|ji|please|bhai|kar do|kardo|kar dein)?[\s!.,]*$",
-          r"^\s*(جی|ہاں|جی ہاں|ٹھیک|ٹھیک ہے|اوکے|کنفرم)[\s!.،]*(ہے)?[\s!.،]*$")
+_YES_CORE = (r"haan|ji|g|yes|yeah|yep|yup|ok|okay|okk|theek|confirm|confirmed|done|sure|bilkul|zaroor|kar do|kardo|"
+             r"kar dein|ho jaye|chalega|perfect|correct|sahi|ha|👍")
+_YES_FILL = r"hai|he|please|bhai|sir"
+YES = _rx(rf"^(?=.*(?:^|\s)(?:{_YES_CORE})(?:$|[\s!.,]))\s*(?:(?:{_YES_CORE}|{_YES_FILL})[\s!.,]*){{1,4}}$",
+          r"^(?=.*(?:جی|ہاں|ٹھیک|اوکے|کنفرم))\s*(?:(?:جی|ہاں|ٹھیک|ہے|اوکے|کنفرم)[\s!.،]*){1,3}$")
 NO = _rx(r"^\s*(nahi|no|nope|na|mat|ruko|wait|ghalat|galat|not correct|change)[\s!.,]*(ji|bhai|please|hai)?[\s!.,]*$", r"^\s*(نہیں|نہ|غلط)[\s!.،]*$")
 
 
@@ -64,6 +67,8 @@ def detect_intent(text: str, has_items: bool = False, has_open_order: bool = Fal
         return "change_order"
     if has_items and has_open_order and ADD.search(t):
         return "add_to_order"
+    if re.search(r"\bmenu\b|مینو", t) and not has_items:
+        return "product_question"
     if QUESTION.search(t) and (not has_items or "?" in t) and not ORDER_WORDS.search(t):
         return "product_question"
     if has_items or ORDER_WORDS.search(t):
