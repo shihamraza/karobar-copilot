@@ -16,6 +16,7 @@ import { Route as StaffRouteImport } from './routes/staff'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppApprovalsRouteImport } from './routes/app.approvals'
 import { Route as AppCalendarRouteImport } from './routes/app.calendar'
+import { Route as AppCameraRouteImport } from './routes/app.camera'
 import { Route as AppCatalogRouteImport } from './routes/app.catalog'
 import { Route as AppCustomersRouteImport } from './routes/app.customers'
 import { Route as AppDebugRouteImport } from './routes/app.debug'
@@ -63,6 +64,11 @@ const AppApprovalsRoute = AppApprovalsRouteImport.update({
 const AppCalendarRoute = AppCalendarRouteImport.update({
   id: '/calendar',
   path: '/calendar',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCameraRoute = AppCameraRouteImport.update({
+  id: '/camera',
+  path: '/camera',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCatalogRoute = AppCatalogRouteImport.update({
@@ -138,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/staff': typeof StaffRoute
   '/app/approvals': typeof AppApprovalsRoute
   '/app/calendar': typeof AppCalendarRoute
+  '/app/camera': typeof AppCameraRoute
   '/app/catalog': typeof AppCatalogRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/debug': typeof AppDebugRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/staff': typeof StaffRoute
   '/app/approvals': typeof AppApprovalsRoute
   '/app/calendar': typeof AppCalendarRoute
+  '/app/camera': typeof AppCameraRoute
   '/app/catalog': typeof AppCatalogRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/debug': typeof AppDebugRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/staff': typeof StaffRoute
   '/app/approvals': typeof AppApprovalsRoute
   '/app/calendar': typeof AppCalendarRoute
+  '/app/camera': typeof AppCameraRoute
   '/app/catalog': typeof AppCatalogRoute
   '/app/customers': typeof AppCustomersRoute
   '/app/debug': typeof AppDebugRoute
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/app/approvals'
     | '/app/calendar'
+    | '/app/camera'
     | '/app/catalog'
     | '/app/customers'
     | '/app/debug'
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/app/approvals'
     | '/app/calendar'
+    | '/app/camera'
     | '/app/catalog'
     | '/app/customers'
     | '/app/debug'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/staff'
     | '/app/approvals'
     | '/app/calendar'
+    | '/app/camera'
     | '/app/catalog'
     | '/app/customers'
     | '/app/debug'
@@ -322,6 +334,13 @@ declare module '@tanstack/react-router' {
       path: '/calendar'
       fullPath: '/app/calendar'
       preLoaderRoute: typeof AppCalendarRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/camera': {
+      id: '/app/camera'
+      path: '/camera'
+      fullPath: '/app/camera'
+      preLoaderRoute: typeof AppCameraRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/catalog': {
@@ -421,6 +440,7 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppApprovalsRoute: typeof AppApprovalsRoute
   AppCalendarRoute: typeof AppCalendarRoute
+  AppCameraRoute: typeof AppCameraRoute
   AppCatalogRoute: typeof AppCatalogRoute
   AppCustomersRoute: typeof AppCustomersRoute
   AppDebugRoute: typeof AppDebugRoute
@@ -439,6 +459,7 @@ interface AppRouteChildren {
 const AppRouteChildren: AppRouteChildren = {
   AppApprovalsRoute: AppApprovalsRoute,
   AppCalendarRoute: AppCalendarRoute,
+  AppCameraRoute: AppCameraRoute,
   AppCatalogRoute: AppCatalogRoute,
   AppCustomersRoute: AppCustomersRoute,
   AppDebugRoute: AppDebugRoute,

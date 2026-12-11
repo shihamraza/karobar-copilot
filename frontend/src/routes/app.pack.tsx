@@ -107,13 +107,13 @@ function Restaurant() {
           </Paper>
         </div>
       </div>
-      {s.settings.cctv ? <ZoneEditor /> : <p className="mt-4 text-sm text-muted-foreground">The optional camera module is off. Turn it on in <Link to="/app/settings" className="text-primary underline">Settings</Link> to draw table zones.</p>}
+      <p className="mt-4 text-sm text-muted-foreground">{s.settings.cctv ? <>Camera monitoring is on: zones, detections and the AC-9 demo are on the <Link to="/app/camera" className="text-primary underline">Camera</Link> page.</> : <>The optional camera module is off. Turn it on in <Link to="/app/settings" className="text-primary underline">Settings</Link>.</>}</p>
     </>
   );
 }
 
 // FR-RST-3: the owner draws table zones as rectangles on a sample frame from staged footage.
-function ZoneEditor() {
+export function ZoneEditor() {
   const { s, setZone } = useStore();
   const [tableId, setTableId] = useState(s.tables[0]?.id ?? 1);
   const [drag, setDrag] = useState<{ x: number; y: number; w: number; h: number } | null>(null);

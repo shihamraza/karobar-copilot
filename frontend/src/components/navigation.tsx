@@ -21,6 +21,7 @@ export const SECTIONS: { to: string; label: string; icon: React.ReactNode; key?:
   { to: "/app/catalog", label: "Products & recipes", icon: <BookOpen /> },
   { to: "/app/finance", label: "Finance & insights", icon: <Wallet />, key: "f" },
   { to: "/app/pack", label: "Business pack", icon: <Package /> },
+  { to: "/app/camera", label: "Camera tables", icon: <Package /> },
   { to: "/app/settings", label: "Settings", icon: <Settings /> },
   { to: "/app/debug", label: "Bot decision log", icon: <Bot /> },
 ];

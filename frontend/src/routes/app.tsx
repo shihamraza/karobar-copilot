@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import {
-  BarChart3, Bell, Bike, BookOpen, Bot, CalendarClock, CalendarDays, ChefHat, ChevronsUpDown, ClipboardCheck, CookingPot, Home, LayoutDashboard,
+  BarChart3, Bell, Bike, Camera, BookOpen, Bot, CalendarClock, CalendarDays, ChefHat, ChevronsUpDown, ClipboardCheck, CookingPot, Home, LayoutDashboard,
   LogOut, Menu, MessagesSquare, MonitorSmartphone, MoreHorizontal, Package, Search, Send, Settings, StickyNote, Store, Users, Wallet,
 } from "lucide-react";
 
@@ -49,7 +49,7 @@ const BIZ_ICON: Record<BizType, ReactNode> = { general: <Store />, home_bakery: 
 type NavItem = { to: string; label: string; icon: ReactNode; badge: number; hot?: boolean };
 
 function useNav(): { group: string; items: NavItem[] }[] {
-  const { biz, approvals, escalations, threads, orders, inventory } = useStore();
+  const { biz, approvals, escalations, threads, orders, inventory, s } = useStore();
   const pending = approvals.filter((a) => a.status === "pending").length + escalations.filter((e) => e.status === "open").length;
   const unread = threads.reduce((n, t) => n + t.unread, 0);
   const open = orders.filter((o) => o.status !== "delivered" && o.status !== "cancelled").length;
@@ -79,6 +79,7 @@ function useNav(): { group: string; items: NavItem[] }[] {
   const system: NavItem[] = [];
   // Pack pages appear only when that pack is switched on (FR-CAT-6).
   if (biz !== "general") system.push({ to: "/app/pack", label: biz === "home_bakery" ? "Bakery pack" : "Floor & tables", icon: biz === "restaurant" ? <CookingPot /> : <ChefHat />, badge: 0 });
+  if (biz === "restaurant" && s.settings.cctv) system.push({ to: "/app/camera", label: "Camera tables", icon: <Camera />, badge: 0 });
   system.push({ to: "/staff", label: biz === "restaurant" ? "Waiter screen" : "Counter screen", icon: <Users />, badge: 0 });
   system.push({ to: "/app/settings", label: "Settings", icon: <Settings />, badge: 0 }, { to: "/app/debug", label: "Bot decision log", icon: <Bot />, badge: 0 });
   groups.push({ group: "Pack & system", items: system });
