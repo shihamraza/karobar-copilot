@@ -61,6 +61,14 @@ async def meta_webhook(request: Request, db: Session = Depends(get_db)):
         body = json.loads(raw or b"{}")
     except json.JSONDecodeError:
         raise HTTPException(400, "Invalid JSON")
+    # one-line summary of what Meta sent (types, statuses, error codes; never message text)
+    for entry in body.get("entry", []):
+        for ch in entry.get("changes", []):
+            v = ch.get("value", {})
+            log.info("meta event field=%s messages=%s statuses=%s errors=%s", ch.get("field"),
+                     [m.get("type") for m in v.get("messages", [])],
+                     [(st.get("status"), [e.get("code") for e in st.get("errors", [])]) for st in v.get("statuses", [])],
+                     [(e.get("code"), e.get("title")) for e in v.get("errors", [])])
     for inbound in get_adapter("whatsapp")._parse_meta(body):
         res = handle_inbound(db, inbound)
         db.commit()
