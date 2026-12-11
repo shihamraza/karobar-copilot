@@ -60,6 +60,20 @@ def transcribe(media_uri: str, timeout_s: float = 60) -> tuple[str, str] | None:
     return None
 
 
+def warm_up() -> None:
+    """Load the local Whisper model in the background at startup, so the first voice note isn't
+    slowed by a model load (~10 s on a laptop CPU). Safe to call when Whisper isn't installed."""
+    s = get_settings()
+    if s.aws_mock or s.stt_provider != "local":
+        return
+    try:
+        t0 = time.time()
+        _local_model(s.whisper_local_model, s.whisper_local_device, s.whisper_local_compute_type)
+        log.info("whisper model %s ready in %.1fs", s.whisper_local_model, time.time() - t0)
+    except Exception as e:  # not installed / no model: voice notes fall back to "please type"
+        log.warning("whisper warm-up skipped: %s", e)
+
+
 @lru_cache(maxsize=2)
 def _local_model(model: str, device: str, compute_type: str):
     """Load and cache a faster-whisper model (heavy; loaded once per config)."""

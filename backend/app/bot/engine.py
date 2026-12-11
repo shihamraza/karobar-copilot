@@ -155,6 +155,16 @@ def handle_inbound(db: Session, inbound: InboundMessage) -> HandleResult:
             else:
                 _next_step(ctx)
             return _finish(ctx, "reference_photo")
+    # FR-PAY-1: an image after an order that still owes payment = payment screenshot -> owner verifies
+    if is_image and not conv.bot_paused and ctx.state.get("stage", "idle") == "idle":
+        from app.services import payments
+
+        owed = payments.awaiting_payment(db, customer.id, ctx.state.get("last_order_id"))
+        if owed is not None:
+            a = payments.submit(db, conv, owed, inbound.media_url, local_now(biz))
+            ctx.decision.append(f"payment screenshot -> approval #{a.id} ({a.context.get('verdict')})")
+            ctx.say(t("payment_received", ctx.lang, id=owed.id))
+            return _finish(ctx, "payment_screenshot")
     # voice notes (FR-BOT-16 [C])
     if inbound.media_url and not text.strip():
         is_audio = _is_audio(inbound)

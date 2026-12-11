@@ -42,3 +42,9 @@ Interactive docs while the server runs: http://localhost:8000/docs
 - **Capacity:** `services.capacity`; the bot uses `has_room` and `next_available`.
 - **CCTV:** add `backend/app/routers/cctv.py` with `router`; `main.py` picks it up automatically if the file exists. Tables are in `models/cctv.py`, detection in `aws/rekognition.py`.
 - Analytics routes in `routers/analytics.py` are placeholders with final response models; replace their bodies.
+
+## Payment screenshot check (FR-PAY-1, added 12 Dec)
+No new endpoint. When a customer sends an image while their latest confirmed order still owes payment, the bot replies "got your payment screenshot" and creates an approval with `type: "payment_verification"`:
+- `drafted_payload`: `conversation_id`, `text` (thank-you sent on approve), `amount_paid_paisa`, `payment_status` (`advance_paid` | `paid`)
+- `context`: `screenshot` (media URI), `extracted` (amount_rupees, transaction_id, paid_at, recipient_number, recipient_name, provider; null if unreadable), `checks[]` (`{check, ok: true|false|null, detail}` for receipt, amount, recipient, transaction_id, date), `verdict` (`looks_ok` | `incomplete` | `red_flags`), `advance_due_paisa`, `note`
+- Approving records the payment on the order and thanks the customer. Rejecting changes nothing. **Frontend (B):** show the screenshot, the checks with ✅/⚠️/❔ and the note on the approval card.

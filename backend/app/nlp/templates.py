@@ -126,6 +126,11 @@ T: dict[str, dict[str, str]] = {
         "ur_script": "آرڈر نمبر {id} ({items}) ابھی {status} ہے۔ {when_line}",
     },
     "status_when": {"en": "Due: {when}.", "ur_roman": "Waqt: {when}.", "ur_script": "وقت: {when}۔"},
+    "payment_received": {
+        "en": "Thanks! Got your payment screenshot for order #{id} 🧾. The owner will confirm it shortly.",
+        "ur_roman": "Shukriya! Order #{id} ki payment ka screenshot mil gaya 🧾. Owner jald confirm kar denge.",
+        "ur_script": "شکریہ! آرڈر #{id} کی ادائیگی کا اسکرین شاٹ مل گیا 🧾۔ مالک جلد تصدیق کر دیں گے۔",
+    },
     "ref_photo_saved": {
         "en": "Got your reference photo 📷, I've attached it to your order for the baker.",
         "ur_roman": "Reference photo mil gayi 📷, aapke order ke saath laga di hai.",

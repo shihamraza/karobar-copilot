@@ -19,6 +19,12 @@ logging.basicConfig(level=s.log_level, format="%(asctime)s %(levelname)s %(name)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
+    if not s.aws_mock and s.stt_provider == "local":  # load Whisper now, not on the first voice note
+        import threading
+
+        from app.aws import transcribe
+
+        threading.Thread(target=transcribe.warm_up, daemon=True, name="whisper-warmup").start()
     if s.scheduler_enabled:
         from app.jobs import scheduler
 
