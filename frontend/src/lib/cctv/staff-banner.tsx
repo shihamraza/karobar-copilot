@@ -72,7 +72,7 @@ export default function CctvStaffBanner({ name, lang }: { name: string; lang: "e
     }
   }, [s.tables, feed]);
 
-  if (!feed || now - feed.at > STALE_MS) return null;
+  if (!name || !feed || now - feed.at > STALE_MS) return null;
   const waiting = feed.tables.filter((t) => t.seatedAt !== null && !t.attendedBy && t.staffPings > 0 && t.phase !== "empty");
   if (!waiting.length) return null;
 

@@ -84,7 +84,8 @@ test("FR-RST: camera demo seats tables after the debounce", async ({ page }) => 
   await setBusiness(page, "Restaurant");
   await page.getByLabel("Camera table timers").click();
   await page.goto("/app/camera");
-  await page.getByRole("button", { name: "Run the camera demo" }).click();
+  await page.getByRole("button", { name: "Scripted demo" }).click();
+  await page.getByRole("button", { name: "Run scripted demo" }).click();
   await expect(page.getByText(/seated|occupied/i).first()).toBeVisible({ timeout: 30_000 });
 });
 

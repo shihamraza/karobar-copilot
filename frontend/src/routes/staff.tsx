@@ -54,7 +54,8 @@ function StaffScreen() {
   const toggleLang = () => { staffLang = staffLang === "en" ? "ru" : "en"; try { window.localStorage.setItem("kc-staff-lang", staffLang); } catch { /* ignore */ } setLangTick((x) => x + 1); };
   useLateTablePings(restaurant ? s.tables : [], s.settings.attendThresholdMin, now, pingOwner);
 
-  if (!name) return <PickName restaurant={restaurant} onPick={(n) => { setStaffName(n); setName(n); }} />;
+  // The CCTV banner also mounts here (invisible) so a fresh window follows the camera to the restaurant.
+  if (!name) return <>{CctvBanner ? <Suspense fallback={null}><CctvBanner name="" lang={staffLang} /></Suspense> : null}<PickName restaurant={restaurant} onPick={(n) => { setStaffName(n); setName(n); }} /></>;
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     ...(restaurant ? [{ id: "floor" as const, label: t("Floor"), icon: <LayoutGrid /> }] : []),
