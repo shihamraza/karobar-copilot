@@ -76,6 +76,7 @@ CAKE_MSG = [
     re.compile(r"\b(?:upar|uper|oopar|on top|cake (?:par|pe))\s+(.+?)\s+(?:likhna|likh dena|likh dein|likhwana|likhwa dena|likh do|likhen|likhein|likhiye|likha ho|likhna hai)"),
     re.compile(r"(?:likhna|likh dena|likh dein|likh do|likhwana)\s*(?:hai|he)?\s*[:\-]?\s*['\"“]?(.+?)['\"”]?\s*$"),
     re.compile(r"\bwrite\s+['\"“]?(.+?)['\"”]?\s+on\s+(?:it|top|the cake|cake)"),
+    re.compile(r"\b(?:please\s+)?write\s*[:\-]?\s*['\"“]?(.+?)['\"”]?\s*$"),  # "..., write Happy Birthday Ali"
     re.compile(r"\b(?:message|msg|text|naam)\s*(?:on (?:it|the cake|cake)|:|-)\s*['\"“]?(.+?)['\"”]?\s*$"),
     re.compile(r"اوپر\s+(.+?)\s+لکھ"),
 ]

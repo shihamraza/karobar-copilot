@@ -92,6 +92,7 @@ class WhatsAppAdapter(ChannelAdapter):
                         text = m.get("button", {}).get("text", "")
                     elif kind in ("audio", "image", "voice"):
                         media = (m.get(kind) or {}).get("id")
+                        text = (m.get(kind) or {}).get("caption", "") or ""  # photo captions carry text
                     out.append(
                         InboundMessage(
                             channel="whatsapp",

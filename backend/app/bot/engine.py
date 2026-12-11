@@ -135,9 +135,29 @@ def handle_inbound(db: Session, inbound: InboundMessage) -> HandleResult:
     log.info("conv=%s cust=%s inbound len=%d", conv.id, mask_phone(customer.phone_or_handle), len(msg.text))
 
     text = inbound.text or ""
+    if inbound.media_url:  # FR-CH-4 / DR-6: copy WhatsApp media to S3 so Transcribe and the owner can use it
+        stored = _store_media(inbound)
+        if stored:
+            msg.media_url = stored
+            inbound = InboundMessage(**{**inbound.__dict__, "media_url": stored})
+    is_image = bool(inbound.media_url) and not _is_audio(inbound)
+    # FR-PACK-1: a photo during a bakery order is the customer's reference photo, not an escalation
+    if is_image and not conv.bot_paused and biz.type == "home_bakery" \
+            and ctx.state.get("stage") in ("collecting", "awaiting_confirmation"):
+        draft = dict(ctx.state.get("draft") or {})
+        draft["reference_photo"] = inbound.media_url
+        ctx.state["draft"] = draft
+        ctx.decision.append("reference photo attached to draft")
+        ctx.say(t("ref_photo_saved", ctx.lang))
+        if not text.strip():
+            if ctx.state.get("stage") == "awaiting_confirmation":
+                _read_back(ctx)
+            else:
+                _next_step(ctx)
+            return _finish(ctx, "reference_photo")
     # voice notes (FR-BOT-16 [C])
     if inbound.media_url and not text.strip():
-        is_audio = (inbound.media_type or "").startswith("audio") or inbound.media_url.endswith((".ogg", ".mp3", ".m4a", ".wav", ".opus"))
+        is_audio = _is_audio(inbound)
         tr = aws_transcribe.transcribe(inbound.media_url) if is_audio else None
         if tr:
             msg.transcript, text = tr[0], tr[0]
@@ -161,6 +181,33 @@ def handle_inbound(db: Session, inbound: InboundMessage) -> HandleResult:
         ctx.say(t("escalated", ctx.lang))
         ctx.decision.append("error -> escalated")
     return _finish(ctx, "handled")
+
+
+def _is_audio(inbound: InboundMessage) -> bool:
+    mt = (inbound.media_type or "")
+    return mt.startswith("audio") or mt == "voice" or (inbound.media_url or "").lower().endswith(
+        (".ogg", ".mp3", ".m4a", ".wav", ".opus", ".amr"))
+
+
+def _store_media(inbound: InboundMessage) -> str | None:
+    """Fetch provider media (Meta media id / Twilio URL) and store it in S3. None = keep as is
+    (mock mode, already stored, or fetch failed; the caller then falls back gracefully)."""
+    url = inbound.media_url or ""
+    if not (url.startswith("meta-media:") or url.startswith("http")) or inbound.channel != "whatsapp":
+        return None
+    try:
+        from app.aws import s3
+        from app.channels import get_adapter
+
+        data = get_adapter("whatsapp").fetch_media(url)
+        if not data:
+            return None
+        audio = _is_audio(inbound)
+        return s3.put_bytes(data, "voice" if audio else "photos", "ogg" if audio else "jpg",
+                            "audio/ogg" if audio else "image/jpeg")
+    except Exception:
+        log.exception("storing inbound media failed")
+        return None
 
 
 def _finish(ctx: Ctx, outcome: str) -> HandleResult:
@@ -595,6 +642,13 @@ def _upsert_draft_order(ctx: Ctx) -> Order:
     pf = dict(order.pack_fields or {})
     if d.get("message_on_cake"):
         pf["message_on_cake"] = d["message_on_cake"]
+    if d.get("reference_photo"):
+        pf["reference_photo"] = d["reference_photo"]
+    if ctx.biz.type == "home_bakery":  # FR-PACK-1: flavour and size/weight of the (first) cake
+        cake = next((i for i in d.get("items", []) if _unit_of(ctx, i["product_id"]) == "kg"), None)
+        if cake:
+            pf["flavour"] = re.sub(r"\s*cake$", "", cake["name"], flags=re.I) or cake["name"]
+            pf["size"] = f"{cake['qty']:g} kg" if cake.get("qty") else ""
     order.pack_fields = pf
     order.delivery_fee_paisa = ctx.biz.delivery_fee_paisa if order.fulfilment == "delivery" else 0
     order_svc.set_items(db, order, [{"product_id": i["product_id"], "qty": i["qty"], "variant": i.get("variant"),
@@ -611,6 +665,11 @@ def _order_lines(ctx: Ctx, order: Order) -> list[str]:
         v = f" ({it.variant})" if it.variant else ""
         lines.append(f"• {fmt_qty(it.qty)}{unit} {p.name}{v} — {rupees(int(round(it.unit_price_paisa * it.qty)))}")
     return lines
+
+
+def _unit_of(ctx: Ctx, product_id: int) -> str:
+    p = ctx.db.get(Product, product_id)
+    return p.unit if p else "piece"
 
 
 def _read_back(ctx: Ctx, head_key: str = "readback_head", order: Order | None = None) -> None:
@@ -632,6 +691,8 @@ def _read_back(ctx: Ctx, head_key: str = "readback_head", order: Order | None = 
         lines.append(t("readback_dine_in", lang, table=order.table_number or "-"))
     if (order.pack_fields or {}).get("message_on_cake"):
         lines.append(t("readback_message", lang, msg=order.pack_fields["message_on_cake"]))
+    if (order.pack_fields or {}).get("reference_photo"):
+        lines.append(t("readback_ref_photo", lang))
     if order.notes:
         lines.append(t("readback_notes", lang, notes=order.notes))
     lines.append(_payment_line(ctx, order))
