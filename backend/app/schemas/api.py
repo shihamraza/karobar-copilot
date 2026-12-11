@@ -561,6 +561,35 @@ class DashboardOut(BaseModel):
     has_demo_data: bool
 
 
+class SeasonalWeek(BaseModel):
+    week: str
+    start: date
+    orders: int
+    revenue_paisa: int
+
+
+class WeekdayPattern(BaseModel):
+    weekday: str
+    avg_orders: float
+    vs_average_pct: float
+
+
+class SpikeDay(BaseModel):
+    date: date
+    orders: int
+    times_normal: float
+
+
+class SeasonalOut(BaseModel):
+    """FR-BI-7: seasonal demand where the data supports it (enough_data=false otherwise, with a note)."""
+    enough_data: bool
+    days_of_data: int
+    note: str
+    weekly: list[SeasonalWeek]
+    weekday_pattern: list[WeekdayPattern]
+    spike_days: list[SpikeDay]
+
+
 class InsightsOut(BaseModel):
     text: str
     generated_by: Literal["bedrock", "mock", "rules"]

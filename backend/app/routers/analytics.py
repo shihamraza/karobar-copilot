@@ -46,6 +46,12 @@ def dashboard(start: Optional[date] = None, end: Optional[date] = None, db: Sess
     return S.DashboardOut(**analytics.dashboard(db, start, end))
 
 
+@router.get("/dashboard/seasonal", response_model=S.SeasonalOut)
+def seasonal(days: int = 180, db: Session = Depends(get_db)):
+    """FR-BI-7: weekly totals, weekday pattern and spike days (e.g. Eid), when there is >= 4 weeks of data."""
+    return S.SeasonalOut(**analytics.seasonal(db, min(max(days, 28), 730)))
+
+
 @router.get("/dashboard/insights", response_model=S.InsightsOut)
 def insights(db: Session = Depends(get_db)):
     """FR-BI-6: aggregates -> Bedrock bullets, falling back to a rules sentence in mock mode."""

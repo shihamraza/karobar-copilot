@@ -161,6 +161,65 @@ def dashboard(db: Session, start: date | None = None, end: date | None = None) -
             "total_orders": total_orders, "has_demo_data": bool(has_demo)}
 
 
+# --------------------------------------------------------------------------- seasonal (FR-BI-7)
+_WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+def seasonal(db: Session, days: int = 180) -> dict:
+    """FR-BI-7 [C]: seasonal demand *where the data supports it*. Weekly totals, the weekday pattern
+    vs the average day, and spike days (well above the usual level for that weekday, e.g. an Eid rush). Needs >= 28 days of
+    history, otherwise `enough_data` is false and `note` says why. Figures are computed, never guessed."""
+    biz = get_business(db)
+    today = local_now(biz).date()
+    orders = _committed_in_range(db, biz, today - timedelta(days=days - 1), today)
+    per_day: dict[date, list[int]] = defaultdict(lambda: [0, 0])
+    for o in orders:
+        d = to_local(o.created_at, biz).date()
+        per_day[d][0] += 1
+        per_day[d][1] += o.total_paisa
+    if not per_day:
+        return {"enough_data": False, "days_of_data": 0, "note": "No orders yet.", "weekly": [],
+                "weekday_pattern": [], "spike_days": []}
+    first = min(per_day)
+    span = (today - first).days + 1
+    if span < 28:
+        return {"enough_data": False, "days_of_data": span, "weekly": [], "weekday_pattern": [], "spike_days": [],
+                "note": f"Only {span} days of orders; seasonal patterns need at least 4 weeks."}
+    all_days = [first + timedelta(days=i) for i in range(span)]
+    counts = [per_day[d][0] if d in per_day else 0 for d in all_days]
+    mean = sum(counts) / len(counts)
+    std = (sum((c - mean) ** 2 for c in counts) / len(counts)) ** 0.5
+    weekly: OrderedDict[str, dict] = OrderedDict()
+    for d in all_days:
+        k = _period_key(d, "week")
+        w = weekly.setdefault(k, {"week": k, "start": d, "orders": 0, "revenue_paisa": 0})
+        if d in per_day:
+            w["orders"] += per_day[d][0]
+            w["revenue_paisa"] += per_day[d][1]
+    wd_tot, wd_n = [0] * 7, [0] * 7
+    for d, c in zip(all_days, counts):
+        wd_tot[d.weekday()] += c
+        wd_n[d.weekday()] += 1
+    pattern = []
+    for i in range(7):
+        avg = wd_tot[i] / wd_n[i] if wd_n[i] else 0
+        pattern.append({"weekday": _WEEKDAYS[i], "avg_orders": round(avg, 1),
+                        "vs_average_pct": round((avg - mean) / mean * 100, 1) if mean else 0.0})
+    # spikes vs the usual level for *that weekday* (weekends are normally busy, so they aren't spikes)
+    wd_avg = [wd_tot[i] / wd_n[i] if wd_n[i] else 0 for i in range(7)]
+    resid = [c - wd_avg[d.weekday()] for d, c in zip(all_days, counts)]
+    r_std = (sum(r * r for r in resid) / len(resid)) ** 0.5
+    spikes = [{"date": d, "orders": c, "times_normal": round(c / wd_avg[d.weekday()], 1)}
+              for d, c, r in zip(all_days, counts, resid)
+              if r_std and wd_avg[d.weekday()] and r > 2 * r_std and c >= 1.5 * wd_avg[d.weekday()]]
+    busiest = max(pattern, key=lambda p: p["avg_orders"])
+    note = f"{busiest['weekday']} is the busiest day ({busiest['vs_average_pct']:+.0f}% vs an average day)."
+    if spikes:
+        note += f" {len(spikes)} spike day(s), up to {max(x['times_normal'] for x in spikes)}x normal."
+    return {"enough_data": True, "days_of_data": span, "note": note, "weekly": list(weekly.values()),
+            "weekday_pattern": pattern, "spike_days": spikes}
+
+
 # --------------------------------------------------------------------------- insights (FR-BI-6)
 def _aggregates(db: Session, biz: Business) -> dict:
     today = local_now(biz).date()
