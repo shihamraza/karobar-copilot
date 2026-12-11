@@ -30,4 +30,7 @@ We built on these libraries and references. No code was copied wholesale; adapte
 | Recharts | https://github.com/recharts/recharts | MIT | Charts | `routes/app.index.tsx`, `app.finance.tsx` |
 | Playwright | https://github.com/microsoft/playwright | Apache-2.0 | End-to-end tests | `frontend/e2e/*` |
 
-CCTV credits (C) are to be added by C.
+| MediaPipe Tasks Vision (`@mediapipe/tasks-vision`) | https://github.com/google-ai-edge/mediapipe | Apache-2.0 | On-device person detection for the live camera; WASM runtime copied to `public/models/mediapipe-wasm/` at install | `src/lib/cctv/detector.ts`, `src/lib/cctv/copy-wasm.mjs` |
+| EfficientDet-Lite0 (float16) object detection model | https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector | Apache-2.0 | Model file, unchanged, committed as `public/models/efficientdet_lite0_fp16.tflite` (~7 MB) | `src/lib/cctv/detector.ts` |
+
+CCTV backend credits (C) are to be added by C.

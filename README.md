@@ -25,6 +25,7 @@ Mac/Linux: `make setup && make seed && make dev`.
 - `seed`: demo data
 - `jobs`: scheduled jobs
 - `frontend/`: owner dashboard (workstream B)
+  - Optional live camera (restaurant CCTV module): `frontend/src/lib/cctv/` + `routes/app.camera.tsx`. Person detection runs in the browser; the EfficientDet-Lite0 model (~7 MB, Apache-2.0) is committed at `frontend/public/models/`, and `npm install` copies MediaPipe's WASM next to it, so it works offline. Nothing is recorded or uploaded.
 - `docs/`: `SRS.md`, `TRACEABILITY.md`, `API.md`, `openapi.json`
 
 ## AWS services and why
