@@ -11,7 +11,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-CH-1 | M | done (API) / todo (UI) | A/B | `routers/conversations.py` (`/api/simulator/*`) |
 | FR-CH-2 | M | done | A | `channels/base.py`, `channels/__init__.py` |
 | FR-CH-3 | S | done: **live** via Meta Cloud API (test number, signature checks, real phone round-trip 12 Dec) | A | `channels/whatsapp.py`, `routers/webhooks.py` |
-| FR-CH-4 | C | partial (media fetch written) | A | `channels/whatsapp.py::fetch_media` |
+| FR-CH-4 | C | done: WhatsApp voice/photo fetched and stored in S3 | A | `channels/whatsapp.py::fetch_media` |
 | FR-CH-5 | C | done (stub) | A | `channels/instagram.py` |
 | FR-CH-6 | M | done (mock log; WhatsApp when configured) | A | `services/notifications.py`, `/api/owner-messages` |
 
@@ -33,7 +33,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-BOT-13 | M | done | A | `bot/engine.py::_confirm_draft` + `services/capacity.py` |
 | FR-BOT-14 | S | done (API) / todo (UI) | A/B | `/api/conversations/{id}/reply`, `/pause` |
 | FR-BOT-15 | S | done (API) / todo (UI) | A/B | `Message.detected_language/intent/extracted/confidence/parser` |
-| FR-BOT-16 | C | mocked (sidecar transcript) | A/C | `aws/transcribe.py`, `/api/simulator/voice` |
+| FR-BOT-16 | C | code done; live blocked: AWS account has no Transcribe subscription (falls back to "please type") | A/C | `aws/transcribe.py`, `/api/simulator/voice` |
 | FR-BOT-17 | S | done | A | `aws/bedrock.py` (retry once → None) → rules; errors → escalation |
 | FR-BOT-18 | S | done | A | `bot/engine.py::_propose_change`, cancel flow |
 | FR-BOT-19 (new) | M | done | A | `bot/engine.py::_handle_text`, `nlp/language.py` |
@@ -85,8 +85,8 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-SCH-3 | S | done | A/C | Business.capacity_per_day / capacity_per_slot / slot_minutes |
 | FR-SCH-4 | S | done | A/C | `capacity.after_confirm_check`, `GET /api/schedule/capacity` |
 | FR-SCH-5 | S | done | A | `capacity.next_available` used by the bot |
-| FR-SCH-6 | C | todo | C | |
-| FR-SCH-7 | S | todo | C | |
+| FR-SCH-6 | C | done | A | `routers/reservations.py` (`POST/GET /api/reservations`, consumes capacity) |
+| FR-SCH-7 | S | done (API) / todo (UI) | A | `capacity.at_risk`, `GET /api/schedule/at-risk`, "Overbooked" ping |
 
 ## Inventory (FR-INV) — owner C (A wrote the base)
 | ID | Pri | Status | Where |
@@ -98,7 +98,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-INV-5 | S | done | `inventory.check_low_stock` |
 | FR-INV-6 | S | done | `/api/inventory/shopping-list` (whatsapp_text) |
 | FR-INV-7 | S | done | no purchase code path; `spend` approvals only record |
-| FR-INV-8 | C | contract | `/api/inventory/shortages` |
+| FR-INV-8 | C | done | `inventory.shortages`, `GET /api/inventory/shortages`, ping on confirm |
 
 ## Finance, dashboard, summary — owner C
 | ID | Pri | Status | Where |
@@ -110,7 +110,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-BI-1, FR-BI-2 | M | done (API) / todo (UI) | `services/analytics.py::dashboard`, `GET /api/dashboard` |
 | FR-BI-3..5 | S | done (API) / todo (UI) | `GET /api/dashboard` (orders_by_hour/weekday, new/repeat, AOV) |
 | FR-BI-6 | S | done (rules fallback; Bedrock when `AWS_MOCK=false`) | `services/analytics.py::insights` |
-| FR-BI-7 | C | todo | |
+| FR-BI-7 | C | done (API) | `analytics.seasonal`, `GET /api/dashboard/seasonal` (finds the seeded Eid rush) |
 | FR-BI-8 | M | done (API `has_demo_data`) / todo (UI) | `GET /api/dashboard` |
 | FR-SUM-1 | S | done | `services/analytics.py::summary_text`, `GET /api/summary/preview` |
 | FR-SUM-2 | S | done | `POST /api/summary/send-now` → owner channel + notification |
@@ -123,9 +123,9 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-CAT-2 | S | done (API) | B | `/api/recipes` |
 | FR-CAT-3 | M | done (API) | B | `GET/PATCH /api/settings` |
 | FR-CAT-4 | S | done | A | Business.auto_send_status_updates |
-| FR-CAT-5 | C | todo | C | |
+| FR-CAT-5 | C | done (API); verified live with Nova Lite vision | A | `POST /api/catalog/draft-from-photo`, `/api/catalog/draft/save` |
 | FR-CAT-6, FR-CAT-7 | S | partial (Business.type, enabled_modules; UI hiding = B) | B | |
-| FR-PACK-1 | S | partial (message_on_cake parsed; other fields via pack_fields) | A | `Order.pack_fields` |
+| FR-PACK-1 | S | done: flavour, size/weight, message on cake, reference photo (photo sent during an order) | A | `Order.pack_fields` |
 | FR-PACK-2 | S | done (advance %), slots via capacity | A | `_payment_line`, Business.advance_percent |
 | FR-PACK-3 | S | done (API: `POST /api/orders` with table_number, staff PIN) / todo (UI) | B | |
 | FR-PACK-4 | C | todo | C | |

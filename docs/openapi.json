@@ -2347,6 +2347,126 @@
         }
       }
     },
+    "/api/catalog/draft-from-photo": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Draft From Photo",
+        "description": "FR-CAT-5 [C]: upload a menu/price-list photo (JPEG/PNG/WebP, <= 10 MB). It is stored in S3 and a\nBedrock vision model drafts catalog items. Nothing is saved until the owner reviews and calls\nPOST /api/catalog/draft/save. Mock mode returns a fixed sample draft (generated_by='mock').",
+        "operationId": "draft_from_photo_api_catalog_draft_from_photo_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_draft_from_photo_api_catalog_draft_from_photo_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDraftOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/draft/save": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Save Draft",
+        "description": "FR-CAT-5: save the reviewed draft items as products; names that already exist are skipped.",
+        "operationId": "save_draft_api_catalog_draft_save_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogDraftSaveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDraftSaveOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/products/{product_id}": {
       "patch": {
         "tags": [
@@ -2974,7 +3094,7 @@
           "catalog"
         ],
         "summary": "Shortages",
-        "description": "FR-INV-8 [C] - TODO(workstream C): compare upcoming confirmed orders' recipe needs with stock.",
+        "description": "FR-INV-8: items that confirmed (not yet made) orders need more of than is on hand.",
         "operationId": "shortages_api_inventory_shortages_get",
         "parameters": [
           {
@@ -3607,6 +3727,66 @@
         }
       }
     },
+    "/api/dashboard/seasonal": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Seasonal",
+        "description": "FR-BI-7: weekly totals, weekday pattern and spike days (e.g. Eid), when there is >= 4 weeks of data.",
+        "operationId": "seasonal_api_dashboard_seasonal_get",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 180,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonalOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/dashboard/insights": {
       "get": {
         "tags": [
@@ -3721,6 +3901,87 @@
                     "$ref": "#/components/schemas/CapacityDay"
                   },
                   "title": "Response Capacity Days Api Schedule Capacity Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedule/at-risk": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "At Risk",
+        "description": "FR-SCH-7: open orders on days/slots booked past capacity (their deadline can't be met).",
+        "operationId": "at_risk_api_schedule_at_risk_get",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 14,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AtRiskOrder"
+                  },
+                  "title": "Response At Risk Api Schedule At Risk Get"
                 }
               }
             }
@@ -4025,6 +4286,144 @@
           }
         }
       }
+    },
+    "/api/reservations": {
+      "post": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "Create Reservation",
+        "operationId": "create_reservation_api_reservations_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReservationIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "reservations"
+        ],
+        "summary": "List Reservations",
+        "description": "Reservations on `day` (default today, business-local) and the following `days - 1` days.",
+        "operationId": "list_reservations_api_reservations_get",
+        "parameters": [
+          {
+            "name": "day",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "title": "Days"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderOut"
+                  },
+                  "title": "Response List Reservations Api Reservations Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4190,10 +4589,51 @@
         "title": "ApproveIn",
         "description": "Approve, or Edit-then-approve when `edited_text` is given (FR-APP-4)."
       },
+      "AtRiskOrder": {
+        "properties": {
+          "order_id": {
+            "type": "integer",
+            "title": "Order Id"
+          },
+          "deadline": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deadline"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "deadline",
+          "reason"
+        ],
+        "title": "AtRiskOrder",
+        "description": "FR-SCH-7: an order whose deadline cannot be met given capacity."
+      },
+      "Body_draft_from_photo_api_catalog_draft_from_photo_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_draft_from_photo_api_catalog_draft_from_photo_post"
+      },
       "Body_upload_media_api_media_post": {
         "properties": {
           "file": {
             "type": "string",
+            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File"
           }
@@ -4619,6 +5059,85 @@
           "level"
         ],
         "title": "CapacityDay"
+      },
+      "CatalogDraftOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductIn"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "generated_by": {
+            "type": "string",
+            "enum": [
+              "bedrock",
+              "mock",
+              "failed"
+            ],
+            "title": "Generated By"
+          },
+          "source_uri": {
+            "type": "string",
+            "title": "Source Uri"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "generated_by",
+          "source_uri"
+        ],
+        "title": "CatalogDraftOut",
+        "description": "FR-CAT-5: catalog drafted from a menu photo. Nothing is saved: the owner edits these and\nsends the ones to keep to POST /api/catalog/draft/save."
+      },
+      "CatalogDraftSaveIn": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductIn"
+            },
+            "type": "array",
+            "maxItems": 80,
+            "minItems": 1,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "CatalogDraftSaveIn"
+      },
+      "CatalogDraftSaveOut": {
+        "properties": {
+          "created": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOut"
+            },
+            "type": "array",
+            "title": "Created"
+          },
+          "skipped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "created",
+          "skipped"
+        ],
+        "title": "CatalogDraftSaveOut"
       },
       "ConversationDetail": {
         "properties": {
@@ -7156,6 +7675,138 @@
         "type": "object",
         "title": "RejectIn"
       },
+      "ReservationIn": {
+        "properties": {
+          "customer_name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Customer Name"
+          },
+          "customer_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Phone"
+          },
+          "party_size": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Party Size"
+          },
+          "when": {
+            "type": "string",
+            "format": "date-time",
+            "title": "When"
+          },
+          "table_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Table Number"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "customer_name",
+          "party_size",
+          "when"
+        ],
+        "title": "ReservationIn"
+      },
+      "SeasonalOut": {
+        "properties": {
+          "enough_data": {
+            "type": "boolean",
+            "title": "Enough Data"
+          },
+          "days_of_data": {
+            "type": "integer",
+            "title": "Days Of Data"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "weekly": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonalWeek"
+            },
+            "type": "array",
+            "title": "Weekly"
+          },
+          "weekday_pattern": {
+            "items": {
+              "$ref": "#/components/schemas/WeekdayPattern"
+            },
+            "type": "array",
+            "title": "Weekday Pattern"
+          },
+          "spike_days": {
+            "items": {
+              "$ref": "#/components/schemas/SpikeDay"
+            },
+            "type": "array",
+            "title": "Spike Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enough_data",
+          "days_of_data",
+          "note",
+          "weekly",
+          "weekday_pattern",
+          "spike_days"
+        ],
+        "title": "SeasonalOut",
+        "description": "FR-BI-7: seasonal demand where the data supports it (enough_data=false otherwise, with a note)."
+      },
+      "SeasonalWeek": {
+        "properties": {
+          "week": {
+            "type": "string",
+            "title": "Week"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "revenue_paisa": {
+            "type": "integer",
+            "title": "Revenue Paisa"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "start",
+          "orders",
+          "revenue_paisa"
+        ],
+        "title": "SeasonalWeek"
+      },
       "ShoppingListEntry": {
         "properties": {
           "item_id": {
@@ -7336,6 +7987,30 @@
           "replies"
         ],
         "title": "SimulatorSendOut"
+      },
+      "SpikeDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "times_normal": {
+            "type": "number",
+            "title": "Times Normal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "orders",
+          "times_normal"
+        ],
+        "title": "SpikeDay"
       },
       "StatusChangeIn": {
         "properties": {
@@ -7633,6 +8308,29 @@
           "name"
         ],
         "title": "Variant"
+      },
+      "WeekdayPattern": {
+        "properties": {
+          "weekday": {
+            "type": "string",
+            "title": "Weekday"
+          },
+          "avg_orders": {
+            "type": "number",
+            "title": "Avg Orders"
+          },
+          "vs_average_pct": {
+            "type": "number",
+            "title": "Vs Average Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weekday",
+          "avg_orders",
+          "vs_average_pct"
+        ],
+        "title": "WeekdayPattern"
       }
     }
   }

@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Sat 12 Dec, ~02:10 — A: **live WhatsApp works** (Meta Cloud API test number, permanent token, real messages answered on a phone); bot ends the chat politely. C's catalog photos merged. **164 tests pass.**
+**Last updated:** Sat 12 Dec, ~02:40 — A: remaining backend [S]/[C] items done (at-risk orders, bakery fields, stock shortages, seasonal demand, menu-photo catalog draft, reservations). **187 tests pass.** New endpoints listed in `API.md`.
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -71,12 +71,13 @@ Run all tests: `powershell -File dev.ps1 test`
 - Demo chat threads in English, Roman Urdu and Urdu script (inbox has an open photo escalation and a paused thread)
 - Fixed on C's branch: production schedule crashed on Windows (`%-I`); bot now says "that time has already passed"
 - **Live WhatsApp (FR-CH-3):** Meta Cloud API test number +1 555-141-4583, permanent system-user token, webhook signature checks on. Real messages from a Pakistani number were received, answered (incl. Bedrock), and Meta confirmed sent → delivered → read. Each webhook event is logged as one line (types, statuses, error codes; never message text)
+- **[S]/[C] backend batch (12 Dec):** `GET /api/schedule/at-risk` (FR-SCH-7), bakery `pack_fields` flavour/size/reference photo (FR-PACK-1), `GET /api/inventory/shortages` (FR-INV-8), `GET /api/dashboard/seasonal` (FR-BI-7), menu photo → Bedrock vision draft → review → save (FR-CAT-5, verified live), `POST/GET /api/reservations` using capacity (FR-SCH-6). WhatsApp voice/photos are stored in S3; photo captions kept
 - Bot ends the chat politely on "nothing", "bas", "bye", "kuch nahi", "Allah Hafiz" (en / Roman Urdu / Urdu script): goodbye, session reset, unconfirmed draft dropped, no owner escalation. "Cancel" with nothing to cancel also closes the session
 
 **Mocked or untested**
 - Bedrock: **verified live** (Nova Lite, us-east-1): parse 2–7 s, insights, S3 upload. Live bot handled "2 karahi (1 chicken half, 1 mutton full)", which rules miss, and sends vague items ("some bread") to the owner instead of guessing
 - WhatsApp: live works; owner alerts can't be delivered yet because the demo owner number is fake (set a real number from the "To" list in Settings to receive them)
-- Voice notes: mock transcript only
+- Voice notes: code ready end to end, but **AWS Transcribe isn't activated on the account** (`SubscriptionRequiredException`). C: activate Transcribe in the console if you want AC-8 live; until then the bot asks the customer to type
 
 **Next**
 1. Fix backend bugs B finds while wiring screens
@@ -116,7 +117,7 @@ Start from [`API.md`](API.md). For local dev, set `AUTH_DISABLED=true` in `.env`
 
 **Next**
 1. AWS/WhatsApp are mock-only for now — no credentials. See [`AWS_SETUP.md`](AWS_SETUP.md) to go live later; the demo runs fully offline without it.
-2. Stretch (not blocking the spine): `inventory/shortages` (FR-INV-8), capacity shortfall flag (FR-SCH-7), `FR-BI-7` seasonal.
+2. ~~Stretch: FR-INV-8, FR-SCH-7, FR-BI-7~~ done by A on 12 Dec. Optional: activate **Transcribe** on the AWS account (needed for live voice notes, AC-8)
 3. After the 3 AM checkpoint: CCTV (`routers/cctv.py`) **or** README + demo script + video.
 
 See "Hooks for C" in [`API.md`](API.md).

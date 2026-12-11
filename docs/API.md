@@ -19,16 +19,17 @@ Interactive docs while the server runs: http://localhost:8000/docs
 | Chat simulator | `GET /api/simulator/customers`, `POST /api/simulator/send {customer_id, text}` or `{phone_or_handle, name, text}` for a brand-new customer. The response contains `replies[]`; each reply has `quick_replies` to show as buttons. Voice: `POST /api/simulator/voice?customer_id=&transcript_hint=` |
 | Inbox / thread | `GET /api/conversations`, `GET /api/conversations/{id}` (`messages[]` with `detected_language`, `intent`, `confidence`, `parser`, `extracted` for the collapsible panel), `POST …/reply {text}`, `POST …/pause {paused}`, `POST …/draft-message {text}` (goes to approvals) |
 | Order board | `GET /api/orders?include_closed=false`, `POST /api/orders/{id}/status {to_status}`. Use `allowed_transitions` for buttons and drop targets; a 409 means the move isn't allowed. Cards: `items_summary`, `deadline`, `is_overdue`, `is_due_soon`, `payment_status`, `source_channel` |
-| Order detail | `GET /api/orders/{id}` (events, customer, history), `PATCH /api/orders/{id}`, `POST …/payment`, `POST …/assign-rider`, `POST …/notify-customer` |
+| Order detail | `GET /api/orders/{id}` (events, customer, history; bakery `pack_fields`: `flavour`, `size`, `message_on_cake`, `reference_photo`), `PATCH /api/orders/{id}`, `POST …/payment`, `POST …/assign-rider`, `POST …/notify-customer` |
 | Calendar | `GET /api/orders?date_from=&date_to=` |
 | Approvals | `GET /api/approvals?status=pending`, `POST …/{id}/approve {edited_text?, note}`, `POST …/{id}/reject {note}` |
 | Notifications | `GET /api/notifications`, `POST …/{id}/read`, `POST /api/notifications/read-all`, `GET /api/owner-messages` (what the owner/rider "received" in mock mode) |
 | Escalations | `GET /api/escalations?status=open`, `POST …/{id}/resolve` |
 | Customers | `GET /api/customers?q=&owes=`, `GET /api/customers/{id}`, `PATCH` |
-| Products / recipes | `GET/POST /api/products`, `PATCH /api/products/{id}`, `GET /api/products/{id}/recipe`, `POST /api/recipes`, `DELETE /api/recipes/{id}` |
-| Inventory | `GET/POST /api/inventory`, `PATCH /api/inventory/{id}`, `POST …/{id}/adjust`, `GET /api/inventory/logs`, `GET /api/inventory/shopping-list` |
-| Finance / dashboard | `GET /api/finance`, `/api/finance/debtors`, `/api/dashboard`, `/api/dashboard/insights` (C fills these in) |
-| Schedule | `GET /api/schedule/capacity`, `GET /api/schedule/production` |
+| Products / recipes | `GET/POST /api/products`, `PATCH /api/products/{id}`, **menu photo → draft:** `POST /api/catalog/draft-from-photo` (multipart `file`) returns `{items[], generated_by, source_uri, note}` for the owner to edit; save the kept ones with `POST /api/catalog/draft/save {items}` (`created[]`, `skipped[]`), `GET /api/products/{id}/recipe`, `POST /api/recipes`, `DELETE /api/recipes/{id}` |
+| Inventory | `GET/POST /api/inventory`, `PATCH /api/inventory/{id}`, `POST …/{id}/adjust`, `GET /api/inventory/logs`, `GET /api/inventory/shopping-list`, `GET /api/inventory/shortages` (items confirmed orders need more of than is on hand) |
+| Finance / dashboard | `GET /api/finance`, `/api/finance/debtors`, `/api/dashboard`, `/api/dashboard/insights`, `/api/dashboard/seasonal` (`enough_data`, `note`, `weekly[]`, `weekday_pattern[]`, `spike_days[]`) |
+| Schedule | `GET /api/schedule/capacity`, `GET /api/schedule/production`, `GET /api/schedule/at-risk` (orders whose deadline can't be met given capacity: `order_id`, `deadline`, `reason`) |
+| Reservations (restaurant) | `POST /api/reservations {customer_name, customer_phone?, party_size, when, table_number?, notes?}` (409 with `detail.next_available` when the slot is full), `GET /api/reservations?day=&days=`. They appear on the board as dine-in orders with `items_summary` "Table reservation for N" |
 | Settings | `GET/PATCH /api/settings`, `POST /api/demo/reset {preset}` |
 | Debug | `GET /api/debug/decisions` |
 
