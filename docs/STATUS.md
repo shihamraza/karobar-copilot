@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Fri 11 Dec, late evening — A: parser hardened, Bedrock (Nova) fallback ready, demo chat threads, Windows fix (114 tests)
+**Last updated:** Sat 12 Dec, ~01:40 — C: outbound catalog photos merged to `main` (bot sends product images on a generic "menu dikhao"; specific/custom photo still escalates). Also merged A's "end chat politely". **164 tests pass.**
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -13,7 +13,8 @@
 | Chat bot (Urdu/English, parsing, confirm, escalations) | A | ✅ Done in mock mode |
 | Orders, approvals, notifications API | A | ✅ Done |
 | Inventory, capacity (base version) | A → C | ✅ Base done; C to extend |
-| Tests | A, C | ✅ 115 passing |
+| Tests | A, C | ✅ 164 passing |
+| Outbound catalog photos (bot sends product images) | C | ✅ Merged to `main` (hybrid FR-BOT-11; Meta uploads photo bytes) |
 | Frontend (all screens) | B | ⏳ Not started |
 | 60-day demo history seed | C | ✅ Done (`seed/history.py`) |
 | Finance, dashboard, insights, production schedule, daily summary | C | ✅ Done (`services/analytics.py`, `jobs/extra.py`) |
@@ -26,7 +27,7 @@
 |---|---|---|---|---|
 | AC-1 [M] | Roman Urdu order: language question, missing detail, read-back, confirm | ✅ | ⏳ | B: simulator + board |
 | AC-2 [M] | Confirm deducts stock; low-stock alert and shopping list | ✅ | ⏳ | B: inventory screen |
-| AC-3 [M] | Photo request escalates; owner pinged | ✅ | ⏳ | B: notifications |
+| AC-3 [M] | Photo request escalates; owner pinged (specific/custom photos still escalate; generic "menu dikhao" now sends catalog photos) | ✅ | ⏳ | B: notifications + image message rendering |
 | AC-4 [M] | Drafted message waits in approval queue | ✅ | ⏳ | B: approvals screen |
 | AC-5 [M] | Status moves record events and draft a customer update | ✅ | ⏳ | B: board |
 | AC-6 [S] | Dashboard: revenue vs profit, top products, insights, Demo badge | ✅ | ⏳ | B: charts |
@@ -103,6 +104,7 @@ Start from [`API.md`](API.md). For local dev, set `AUTH_DISABLED=true` in `.env`
 - `services/analytics.py` + `routers/analytics.py`: finance (day/week/month), debtors, product profit, dashboard (revenue vs profit, top products, orders by hour/weekday, new vs repeat, AOV), insights (Bedrock with rules fallback), production schedule, daily-summary text. **AC-6 backend passes.**
 - `jobs/extra.py::register`: daily summary cron at `Business.summary_time`.
 - `tests/test_analytics.py` (8 tests). `docs/AWS_SETUP.md`: how to get real AWS access.
+- **Outbound catalog photos** (owner-approved feature, DECISIONS #29, merged to `main`): `Product.photo_uri`; `show_catalog` intent split in `nlp/intent.py` (generic "menu dikhao" → photos; specific/custom "cake ki pic" → still escalates, AC-3 intact); `engine::_send_catalog`; outbound media via `channels.send(..., media_url=...)` — **Meta uploads the photo bytes** (`s3.get_bytes` → `/media` → `media_id`), so no public URL needed. Demo photos served at `/static/catalog/*`. Tests: `test_catalog_images.py`, `test_whatsapp_media.py`. **Note for B:** out-direction messages can now carry `media_url` — render them as image bubbles. **Note:** real catalog photos must be JPEG/PNG (demo SVGs are mock-only placeholders).
 
 **Next**
 1. AWS/WhatsApp are mock-only for now — no credentials. See [`AWS_SETUP.md`](AWS_SETUP.md) to go live later; the demo runs fully offline without it.
