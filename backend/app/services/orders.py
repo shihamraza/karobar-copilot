@@ -105,6 +105,9 @@ def recompute_totals(order: Order) -> None:
 
 
 def items_summary(order: Order) -> str:
+    pf = order.pack_fields or {}
+    if pf.get("reservation") and not order.items:  # FR-SCH-6: a booking has no items
+        return f"Table reservation for {pf.get('party_size', '?')}"
     parts = []
     for i in order.items:
         name = i.product.name if i.product else f"#{i.product_id}"
