@@ -134,7 +134,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-DEMO-3 | M | done (is_demo, fake +92000… numbers) | A | |
 | FR-DEMO-4 | S | done | A | `POST /api/demo/reset` |
 | FR-DEMO-5 | S | done | C | `seed/history.py` (weekend/evening peaks, Eid spike, udhaar balances) |
-| FR-RST-1..12 | C | todo (tables + Rekognition wrapper ready) | C | `models/cctv.py`, `aws/rekognition.py` |
+| FR-RST-1..12 | C | frontend done in demo mode (B): zones, debounce, wait timers, late alert, manual fallback; needs `POST /api/cctv/frame` from C | C/B | `models/cctv.py`, `aws/rekognition.py`, `frontend/src/routes/app.camera.tsx` |
 | FR-SEC-1 | M | done | A | `deps.py`, `POST /api/auth/login` |
 | FR-SEC-2 | S | done | A | role `staff` (orders, products read) |
 | FR-SEC-3 | S | done | A | bot answers only the customer's own orders |
@@ -142,7 +142,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 ## Interfaces & data
 | ID | Status | Where |
 |---|---|---|
-| UI-1..5 | todo (B) | |
+| UI-1..5 | done (B): owner app, staff screen (EN / Roman Urdu labels), chat simulator, public tracking page, setup wizard, KOT/receipt, presenter mode, PWA manifest; 390px checked by e2e | `frontend/`, `frontend/e2e/` (`npm run test:e2e`) |
 | SI-1 | **verified live** (Nova Lite); rules-first, Nova when unsure; fake-client tests; live check `python -m app.aws.check` | `aws/bedrock.py`, `tests/test_bedrock.py` |
 | SI-2 | done (mock local folder; `POST /api/media` upload) | `aws/s3.py`, `routers/admin.py::upload_media` |
 | SI-3 | mocked | `aws/transcribe.py` |
@@ -156,6 +156,11 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | DR-4 | partial | totals from items; balance recomputed from orders |
 | DR-5 | done | generic SQLAlchemy types |
 | DR-6 | partial | `aws/s3.py::delete` |
+
+## Delivery (added, B frontend, mock courier)
+| ID | Status | Where |
+|---|---|---|
+| Delivery booking | done in mock (quote → Approvals → Demo Courier → live map → delivered, COD marked paid, failure falls back to own rider). Real courier out of scope (SRS 1.2); endpoints listed in `docs/FRONTEND-NEEDS.md` | `frontend/src/lib/delivery.tsx`, `routes/app.deliveries.tsx`, `routes/track.$token.tsx` |
 
 ## Non-functional
 | ID | Status | Notes |

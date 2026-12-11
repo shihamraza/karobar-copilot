@@ -15,4 +15,19 @@ We built on these libraries and references. No code was copied wholesale; adapte
 | Zaid-maker/urdu-text-utils | https://github.com/Zaid-maker/urdu-text-utils | check repo | Reference for Roman Urdu spelling variants and Urdu digit conversion; lists re-written | `nlp/normalize.py`, `nlp/numbers.py` |
 | Twilio / Meta WhatsApp docs | https://www.twilio.com/docs, https://developers.facebook.com/docs/whatsapp | n/a (docs) | Webhook signature algorithms and payload formats | `channels/whatsapp.py` |
 
-Frontend credits (B) and CCTV credits (C) are to be added by their owners.
+### Frontend (B)
+
+| Name | Link | Licence | What we used | Files |
+|---|---|---|---|---|
+| Lovable prototypes "everyday-essentials" and "fintech-flow-blueprint" | made by our team in Lovable | ours | Visual style (paper ledger, sticky notes) and page list; rewritten for the SRS | `frontend/src/**` |
+| shadcn/ui | https://github.com/shadcn-ui/ui | MIT | UI primitives copied in via the CLI | `frontend/src/components/ui/*` |
+| Radix UI | https://github.com/radix-ui/primitives | MIT | Accessible dialogs, menus, popovers | via shadcn/ui |
+| TanStack Router / Query | https://github.com/TanStack | MIT | Routing, data fetching and polling | `frontend/src/routes/*`, `lib/api-store.tsx` |
+| dnd-kit | https://github.com/clauderic/dnd-kit | MIT | Drag and drop on the order board | `routes/app.orders.tsx` |
+| Motion | https://github.com/motiondivision/motion | MIT | Transitions | `frontend/src/**` |
+| Sonner | https://github.com/emilkowalski/sonner | MIT | Toasts with undo | `frontend/src/**` |
+| Lucide | https://github.com/lucide-icons/lucide | ISC | Icons | `frontend/src/**` |
+| Recharts | https://github.com/recharts/recharts | MIT | Charts | `routes/app.index.tsx`, `app.finance.tsx` |
+| Playwright | https://github.com/microsoft/playwright | Apache-2.0 | End-to-end tests | `frontend/e2e/*` |
+
+CCTV credits (C) are to be added by C.

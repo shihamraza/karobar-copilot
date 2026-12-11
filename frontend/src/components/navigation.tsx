@@ -23,6 +23,7 @@ export const SECTIONS: { to: string; label: string; icon: React.ReactNode; key?:
   { to: "/app/pack", label: "Business pack", icon: <Package /> },
   { to: "/app/camera", label: "Camera tables", icon: <Package /> },
   { to: "/app/settings", label: "Settings", icon: <Settings /> },
+  { to: "/app/setup", label: "Get started (setup wizard)", icon: <Settings /> },
   { to: "/app/debug", label: "Bot decision log", icon: <Bot /> },
 ];
 

@@ -28,6 +28,7 @@ import { Route as AppOrdersRouteImport } from './routes/app.orders'
 import { Route as AppPackRouteImport } from './routes/app.pack'
 import { Route as AppScheduleRouteImport } from './routes/app.schedule'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
+import { Route as AppSetupRouteImport } from './routes/app.setup'
 import { Route as AppSimulatorRouteImport } from './routes/app.simulator'
 import { Route as TrackTokenRouteImport } from './routes/track.$token'
 
@@ -126,6 +127,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSetupRoute = AppSetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSimulatorRoute = AppSimulatorRouteImport.update({
   id: '/simulator',
   path: '/simulator',
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/app/pack': typeof AppPackRoute
   '/app/schedule': typeof AppScheduleRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/setup': typeof AppSetupRoute
   '/app/simulator': typeof AppSimulatorRoute
   '/track/$token': typeof TrackTokenRoute
   '/app/': typeof AppIndexRoute
@@ -178,6 +185,7 @@ export interface FileRoutesByTo {
   '/app/pack': typeof AppPackRoute
   '/app/schedule': typeof AppScheduleRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/setup': typeof AppSetupRoute
   '/app/simulator': typeof AppSimulatorRoute
   '/track/$token': typeof TrackTokenRoute
   '/app': typeof AppIndexRoute
@@ -202,6 +210,7 @@ export interface FileRoutesById {
   '/app/pack': typeof AppPackRoute
   '/app/schedule': typeof AppScheduleRoute
   '/app/settings': typeof AppSettingsRoute
+  '/app/setup': typeof AppSetupRoute
   '/app/simulator': typeof AppSimulatorRoute
   '/track/$token': typeof TrackTokenRoute
   '/app/': typeof AppIndexRoute
@@ -227,6 +236,7 @@ export interface FileRouteTypes {
     | '/app/pack'
     | '/app/schedule'
     | '/app/settings'
+    | '/app/setup'
     | '/app/simulator'
     | '/track/$token'
     | '/app/'
@@ -249,6 +259,7 @@ export interface FileRouteTypes {
     | '/app/pack'
     | '/app/schedule'
     | '/app/settings'
+    | '/app/setup'
     | '/app/simulator'
     | '/track/$token'
     | '/app'
@@ -272,6 +283,7 @@ export interface FileRouteTypes {
     | '/app/pack'
     | '/app/schedule'
     | '/app/settings'
+    | '/app/setup'
     | '/app/simulator'
     | '/track/$token'
     | '/app/'
@@ -420,6 +432,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/setup': {
+      id: '/app/setup'
+      path: '/setup'
+      fullPath: '/app/setup'
+      preLoaderRoute: typeof AppSetupRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/simulator': {
       id: '/app/simulator'
       path: '/simulator'
@@ -452,6 +471,7 @@ interface AppRouteChildren {
   AppPackRoute: typeof AppPackRoute
   AppScheduleRoute: typeof AppScheduleRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppSetupRoute: typeof AppSetupRoute
   AppSimulatorRoute: typeof AppSimulatorRoute
   AppIndexRoute: typeof AppIndexRoute
 }
@@ -471,6 +491,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPackRoute: AppPackRoute,
   AppScheduleRoute: AppScheduleRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppSetupRoute: AppSetupRoute,
   AppSimulatorRoute: AppSimulatorRoute,
   AppIndexRoute: AppIndexRoute,
 }
