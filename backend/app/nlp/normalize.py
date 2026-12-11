@@ -63,6 +63,7 @@ def normalize(text: str) -> str:
     # "12samosay" -> "12 samosay", "5baje" -> "5 baje" (but keep "5:30", "1.5", "5pm" handled below)
     t = re.sub(r"(\d)([a-z؀-ۿ]{2,})", r"\1 \2", t)
     t = re.sub(r"\b(\d{1,2}) (am|pm)\b", r"\1\2", t)
+    t = re.sub(r"(?:(?<=\s)|^)[x×*](\d+)\b", r"x \1", t)  # "biryani x2" -> "biryani x 2"
     words = []
     for w in t.split():
         # collapse elongations: "chahiyeeee" -> "chahiyee", "pleaseee" -> "pleasee"

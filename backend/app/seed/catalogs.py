@@ -79,7 +79,7 @@ PRODUCTS = {
              aliases={"en": ["raita"], "roman": ["rayta", "raitha"], "ur": ["رائتہ", "رایتہ"]},
              recipe={"Yogurt": 0.15}),
         dict(name="Naan", category="Bread", price=40, unit="piece",
-             aliases={"en": ["naan", "nan", "naans"], "roman": ["naane"], "ur": ["نان"]},
+             aliases={"en": ["naan", "nan", "naans", "nans"], "roman": ["naane"], "ur": ["نان"]},
              recipe={"Flour": 0.12}),
         dict(name="Roti", category="Bread", price=25, unit="piece",
              aliases={"en": ["roti", "chapati", "rotis"], "roman": ["rotiyan", "chapatti"], "ur": ["روٹی", "روٹیاں"]},

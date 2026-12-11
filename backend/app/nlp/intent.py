@@ -67,7 +67,7 @@ def detect_intent(text: str, has_items: bool = False, has_open_order: bool = Fal
         return "change_order"
     if has_items and has_open_order and ADD.search(t):
         return "add_to_order"
-    if re.search(r"\bmenu\b|مینو", t) and not has_items:
+    if re.search(r"\bmenu\b|\b(price|rate) ?list\b|مینو", t) and not has_items:
         return "product_question"
     if QUESTION.search(t) and (not has_items or "?" in t) and not ORDER_WORDS.search(t):
         return "product_question"

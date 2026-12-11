@@ -297,8 +297,8 @@ def parse_order(text: str, catalog: Catalog, now: datetime, open_hour: int = 9, 
                     used.update(range(*q.span))
                     break
         if qty is None:
-            for j in post[:2]:
-                if j in used or j in vused_abs:
+            for j in post[:3]:
+                if j in used or j in vused_abs or toks[j] in ("x", "×", "*"):
                     continue
                 if toks[j] in WEAK_NUMBER_WORDS:
                     continue
@@ -307,6 +307,16 @@ def parse_order(text: str, catalog: Catalog, now: datetime, open_hour: int = 9, 
                     qty, fam = q.value, q.unit_family
                     used.update(range(*q.span))
                 break
+        pfam0 = PRODUCT_UNIT_FAMILY.get(p.unit, "piece")
+        if pfam0 in ("kg", "litre") and fam is None:
+            for j in post[:3]:
+                if j in used or j in vused_abs:
+                    continue
+                q = read_quantity(toks, j)
+                if q is not None and q.unit_family == pfam0:
+                    qty, fam = q.value, q.unit_family
+                    used.update(range(*q.span))
+                    break
         if qty is None and any(word_value(toks[x]) is not None for x in vused_abs):
             qty = 1.0  # a size variant such as "1.5 litre" implies one unit
         # unit family mismatch -> it was a size, e.g. "1.5 litre coke" when coke is sold per bottle
@@ -322,6 +332,27 @@ def parse_order(text: str, catalog: Catalog, now: datetime, open_hour: int = 9, 
         used.update(range(s, e))
         used.update(vused_abs)
         prev_end = e
+
+    # a weight/volume elsewhere ("2kg cake ... chocolate wala", "red velvet ha? 1 pound") -> the item without qty
+    missing = [it for it in res.items if it.qty is None]
+    if missing:
+        free = []
+        j = 0
+        while j < len(toks):
+            q = None if j in used else read_quantity(toks, j)
+            if q is not None and all(x not in used for x in range(*q.span)):
+                if q.unit_family in ("kg", "litre"):
+                    free.append(q)
+                j = q.span[1]  # don't re-read "kg" of "2 kg" as a bare "1 kg"
+                continue
+            j += 1
+        for it in missing:
+            pu = next((c.unit for c in catalog.products if c.id == it.product_id), "piece")
+            fam_ok = [q for q in free if q.unit_family == PRODUCT_UNIT_FAMILY.get(pu)]
+            if len(fam_ok) == 1:
+                it.qty = round(fam_ok[0].value, 2)
+                used.update(range(*fam_ok[0].span))
+                free.remove(fam_ok[0])
 
     # merge duplicates of the same product+variant
     merged: dict[tuple[int, str | None], ParsedItem] = {}
