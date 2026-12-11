@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { BellRing, ChefHat, ClipboardList, Clock, LayoutGrid, LogOut, Minus, Plus, Send, Timer, Trophy, UserRound, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, BellRing, ChefHat, ClipboardList, Clock, LayoutGrid, LogOut, Minus, Plus, Send, Timer, Trophy, UserRound, UtensilsCrossed } from "lucide-react";
 import { z } from "zod";
 
 import { EmptyNote, Logo, Meter, Stamp } from "@/components/paper";
@@ -47,7 +47,9 @@ function StaffScreen() {
   return (
     <div className="tex-cream min-h-screen pb-20 text-foreground md:pb-0">
       <header className="tex-espresso dark [position:sticky] top-0 z-20 flex flex-wrap items-center gap-3 px-4 py-3 text-foreground sm:px-6">
-        <Logo className="size-9" />
+        {tab !== (restaurant ? "floor" : "order") ? (
+          <button type="button" aria-label="Back" onClick={() => ((window.history.state as { __TSR_index?: number } | null)?.__TSR_index ? window.history.back() : go(restaurant ? "floor" : "order"))} className="grid size-10 shrink-0 place-items-center rounded-full border border-border hover:bg-accent"><ArrowLeft className="size-5" /></button>
+        ) : <Logo className="size-9" />}
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-lg font-semibold leading-tight">{business.name}</p>
           <p className="truncate text-xs text-muted-foreground">{restaurant ? "Waiter screen" : "Counter screen"} · staff PIN · <span className="font-semibold text-mustard">demo data</span></p>

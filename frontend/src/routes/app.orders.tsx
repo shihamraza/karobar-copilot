@@ -14,10 +14,14 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 import { dayKey, useStore } from "@/lib/store";
+import { useCloser } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/orders")({
-  validateSearch: z.object({ q: z.string().optional() }),
+  validateSearch: z.object({
+    q: z.string().optional(), order: z.string().optional(), view: z.enum(["board", "list"]).optional(), channel: z.string().optional(),
+    payment: z.string().optional(), when: z.enum(["any", "today", "tomorrow", "week", "late"]).optional(), status: z.string().optional(), cancelled: z.boolean().optional(),
+  }),
   head: () => ({ meta: [{ title: "Order board — Karobar Copilot" }] }),
   component: OrdersPage,
 });
@@ -89,13 +93,24 @@ function OrdersPage() {
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { orders, customers, moveOrder, biz } = useStore();
-  const [channel, setChannel] = useState<"all" | Channel>("all");
-  const [payment, setPayment] = useState<"all" | Payment>("all");
-  const [showCancelled, setShowCancelled] = useState(false);
-  const [view, setView] = useState<"board" | "list">("board");
-  const [statusF, setStatusF] = useState<"all" | "open" | Status>("open");
-  const [when, setWhen] = useState<"any" | "today" | "tomorrow" | "week" | "late">("any");
-  const [openId, setOpenId] = useState<string | null>(null);
+  // Filters, view and the open order live in the URL, so back closes the order and restores the filters.
+  const search = Route.useSearch();
+  const set = (patch: Record<string, string | boolean | undefined>, push = false) => void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: !push });
+  const channel = (search.channel ?? "all") as "all" | Channel;
+  const setChannel = (v: string) => set({ channel: v === "all" ? undefined : v });
+  const payment = (search.payment ?? "all") as "all" | Payment;
+  const setPayment = (v: string) => set({ payment: v === "all" ? undefined : v });
+  const showCancelled = Boolean(search.cancelled);
+  const setShowCancelled = (v: boolean) => set({ cancelled: v || undefined });
+  const view = search.view ?? "board";
+  const setView = (v: "board" | "list") => set({ view: v === "board" ? undefined : v });
+  const statusF = (search.status ?? "open") as "all" | "open" | Status;
+  const setStatusF = (v: string) => set({ status: v === "open" ? undefined : v });
+  const when = search.when ?? "any";
+  const setWhen = (v: string) => set({ when: v === "any" ? undefined : v });
+  const openId = search.order ?? null;
+  const setOpenId = (id: string) => set({ order: id }, true);
+  const close = useCloser();
   const [dragId, setDragId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor));
 
@@ -125,7 +140,7 @@ function OrdersPage() {
       </PageHeader>
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <input value={q ?? ""} onChange={(e) => void navigate({ to: ".", search: e.target.value ? { q: e.target.value } : {}, replace: true })} aria-label="Filter notes" placeholder="Filter by customer, item or number" className={cn(select, "w-full sm:w-64")} />
+        <input value={q ?? ""} onChange={(e) => set({ q: e.target.value || undefined })} aria-label="Filter notes" placeholder="Filter by customer, item or number" className={cn(select, "w-full sm:w-64")} />
         <select aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value as "all" | Channel)} className={select}>
           <option value="all">All channels</option><option value="whatsapp">WhatsApp</option><option value="simulator">Simulator</option><option value="instagram">Instagram</option><option value="walk_in">Walk-in</option>
         </select>
@@ -158,7 +173,7 @@ function OrdersPage() {
         </DragOverlay>
       </DndContext> : null}
 
-      <Sheet open={opened !== undefined} onOpenChange={(o) => { if (!o) setOpenId(null); }}>
+      <Sheet open={opened !== undefined} onOpenChange={(o) => { if (!o) close(() => set({ order: undefined })); }}>
         <SheetContent className="w-full overflow-y-auto tex-paper p-0 sm:max-w-lg">
           {opened ? <OrderDetail order={opened} name={nameOf(opened)} key={opened.id} /> : null}
         </SheetContent>

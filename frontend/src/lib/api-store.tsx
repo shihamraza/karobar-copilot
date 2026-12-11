@@ -168,7 +168,7 @@ export function ApiStoreProvider({ children, bizHint }: { children: ReactNode; b
       const conv = link.match(/inbox\/(\d+)|conversations\/(\d+)/);
       const convId = Number(conv?.[1] ?? conv?.[2]);
       const cust = convList.find((c) => c.id === convId)?.customer_id;
-      const search: Record<string, string> | undefined = ord ? { q: `${prefix}-${ord}` } : cust ? { c: String(cust) } : undefined;
+      const search: Record<string, string> | undefined = ord ? { order: `${prefix}-${ord}` } : cust ? { c: String(cust) } : undefined;
       return { id: String(n.id), kind: NOTICE_KIND(n.type), title: n.title, body: n.body, to: ord ? "/app/orders" : conv ? "/app/inbox" : NOTICE_TO(link), ...(search ? { search } : {}) };
     });
     const unreadNotices = notices.filter((n) => !notifs.find((x) => String(x.id) === n.id)?.read);
@@ -243,7 +243,11 @@ export function ApiStoreProvider({ children, bizHint }: { children: ReactNode; b
         void run(`Saving ${id}`, () => api.updateOrder(num(id), body), `${id} updated`).then(() => refresh("orders", "inventory"));
       },
       setPayment(id: string, payment: Payment, amountPaid?: number) {
-        void run("Saving payment", () => api.setPayment(num(id), { payment_status: payment, ...(amountPaid !== undefined ? { amount_paid_paisa: toPaisa(amountPaid) } : {}) }), `Payment for ${id} saved`).then(() => refresh("orders", "customers"));
+        const before = orders.find((o) => o.id === id);
+        void run("Saving payment", () => api.setPayment(num(id), { payment_status: payment, ...(amountPaid !== undefined ? { amount_paid_paisa: toPaisa(amountPaid) } : {}) })).then((r) => {
+          if (r !== undefined) toast.success(`Payment for ${id} saved`, before ? { duration: 5000, action: { label: "Undo", onClick: () => self.setPayment(id, before.payment, before.amountPaid) } } : undefined);
+          return refresh("orders", "customers");
+        });
       },
       assignRider(id: string) { void run("Drafting rider message", () => api.assignRider(num(id)), "Rider message drafted · waiting in Approvals").then(() => refresh("approvals")); },
       notifyCustomer(id: string) { void run("Drafting customer update", () => api.notifyCustomer(num(id)), "Customer update drafted").then(() => refresh("approvals", "owner-messages")); },
@@ -281,7 +285,10 @@ export function ApiStoreProvider({ children, bizHint }: { children: ReactNode; b
       },
       adjustStock(itemId: string, change: number, reason: StockReason, note?: string) {
         if (reason === "order") return;
-        void run("Adjusting stock", () => api.adjustStock(Number(itemId), { change, reason, note: note ?? "" }), `Stock ${change > 0 ? "+" : ""}${change} logged as ${reason}`).then(() => refresh("inventory", "stock-logs", "notifications"));
+        void run("Adjusting stock", () => api.adjustStock(Number(itemId), { change, reason, note: note ?? "" })).then((r) => {
+          if (r !== undefined) toast.success(`Stock ${change > 0 ? "+" : ""}${change} logged as ${reason}`, { duration: 5000, action: { label: "Undo", onClick: () => self.adjustStock(itemId, -change, "correction", "Undo") } });
+          return refresh("inventory", "stock-logs", "notifications");
+        });
       },
       restock(itemId: string) { const i = inventory.find((x) => x.id === itemId); if (i) self.adjustStock(itemId, i.reorder, "restock"); },
       saveInventoryItem(item: Omit<InventoryItem, "biz" | "id"> & { id?: string }) {

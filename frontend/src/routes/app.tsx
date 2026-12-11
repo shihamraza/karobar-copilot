@@ -5,6 +5,7 @@ import {
   LogOut, Menu, MessagesSquare, MonitorSmartphone, MoreHorizontal, Package, Search, Send, Settings, StickyNote, Store, Users, Wallet,
 } from "lucide-react";
 
+import { BackAndCrumbs, CommandPalette } from "@/components/navigation";
 import { Logo, Stamp } from "@/components/paper";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -248,7 +249,6 @@ function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
-  const [q, setQ] = useState("");
   return (
     <div className="min-h-screen tex-cream pb-16 text-foreground lg:pb-0 lg:pl-64">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">Skip to content</a>
@@ -263,10 +263,8 @@ function Shell() {
             <SidebarBody onNavigate={() => setMenu(false)} />
           </SheetContent>
         </Sheet>
-        <form className="relative min-w-0 flex-1 sm:max-w-sm" onSubmit={(e) => { e.preventDefault(); void navigate({ to: "/app/orders", search: q ? { q } : {} }); }} role="search">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search orders" placeholder="Search orders by customer, item or number…" className="h-9 w-full rounded-full border border-border bg-card pl-9 pr-3 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring" />
-        </form>
+        <BackAndCrumbs />
+        <CommandPalette />
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
           <SourcePill />
           <span className="rounded-sm border-[1.5px] border-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-primary" title="Everything shown is made-up demo data">Demo data</span>

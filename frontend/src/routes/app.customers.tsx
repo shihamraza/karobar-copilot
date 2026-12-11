@@ -6,16 +6,23 @@ import { EmptyNote, Flip, PageHeader, STATUS_NOTE, Stamp } from "@/components/pa
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { fmtDue, rs } from "@/lib/demo-data";
+import { z } from "zod";
+
 import { useStore } from "@/lib/store";
+import { useCloser } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/app/customers")({ head: () => ({ meta: [{ title: "Customers — Karobar Copilot" }] }), component: CustomersPage });
+export const Route = createFileRoute("/app/customers")({ validateSearch: z.object({ customer: z.string().optional() }), head: () => ({ meta: [{ title: "Customers — Karobar Copilot" }] }), component: CustomersPage });
 
 function CustomersPage() {
   const { customers, orders } = useStore();
   const [q, setQ] = useState("");
   const [owes, setOwes] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const openId = search.customer ?? null;
+  const setOpenId = (id: string) => void navigate({ to: ".", search: { customer: id } });
+  const close = useCloser();
   const rows = customers.filter((c) => (!owes || c.balance > 0) && (c.name.toLowerCase().includes(q.trim().toLowerCase()) || c.phone.includes(q.trim()))).map((c) => {
     const mine = orders.filter((o) => o.customerId === c.id && o.status !== "cancelled");
     const count = c.pastOrders + mine.length;
@@ -63,7 +70,7 @@ function CustomersPage() {
         ))}
       </div>
       {rows.length === 0 ? <EmptyNote>No customers match</EmptyNote> : null}
-      <Sheet open={openId !== null} onOpenChange={(o) => { if (!o) setOpenId(null); }}>
+      <Sheet open={openId !== null} onOpenChange={(o) => { if (!o) close(() => void navigate({ to: ".", search: {}, replace: true })); }}>
         <SheetContent className="w-full overflow-y-auto tex-paper p-0 sm:max-w-lg">{openId ? <CustomerDetail id={openId} key={openId} /> : null}</SheetContent>
       </Sheet>
     </>
@@ -103,7 +110,7 @@ function CustomerDetail({ id }: { id: string }) {
           {mine.length === 0 ? <p className="text-muted-foreground">No orders in this ledger yet.</p> : (
             <ul className="space-y-2">
               {mine.map((o) => (
-                <li key={o.id}><Link to="/app/orders" search={{ q: o.id }} className={cn("block rounded-sm px-3 py-2 text-note-ink hover:-translate-y-0.5", STATUS_NOTE[o.status])}><span className="hand text-xl">{o.id}</span> · {o.status.replaceAll("_", " ")} · {rs(o.total)}<span className="block text-xs">{fmtDue(o.deadline)} · {o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}</span></Link></li>
+                <li key={o.id}><Link to="/app/orders" search={{ order: o.id }} className={cn("block rounded-sm px-3 py-2 text-note-ink hover:-translate-y-0.5", STATUS_NOTE[o.status])}><span className="hand text-xl">{o.id}</span> · {o.status.replaceAll("_", " ")} · {rs(o.total)}<span className="block text-xs">{fmtDue(o.deadline)} · {o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}</span></Link></li>
               ))}
             </ul>
           )}

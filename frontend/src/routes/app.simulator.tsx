@@ -218,7 +218,7 @@ function SimulatorPage() {
             {myOrders.length === 0 && myEsc.length === 0 ? <p className="text-sm text-muted-foreground">Orders and escalations from this customer show up here.</p> : (
               <ul className="space-y-2 text-sm">
                 {myEsc.map((e) => <li key={e.id} className="flex items-center justify-between gap-2 rounded-md bg-primary/10 px-3 py-2"><span className="flex min-w-0 items-center gap-2"><TriangleAlert className="size-4 shrink-0 text-primary" /><span className="truncate">Escalated: {e.reason.replaceAll("_", " ")}</span></span><Link to="/app/inbox" search={{ c: activeId }} className="shrink-0 text-xs font-semibold text-primary hover:underline">Owner inbox</Link></li>)}
-                {myOrders.map((o) => <li key={o.id} className="flex items-center justify-between gap-2 rounded-md bg-note-blue/60 px-3 py-2 text-note-ink"><span className="min-w-0 truncate"><span className="hand text-lg">{o.id}</span> · {o.status.replaceAll("_", " ")} · {rs(o.total)}</span><Link to="/app/orders" search={{ q: o.id }} className="shrink-0 text-xs font-semibold hover:underline">On the board</Link></li>)}
+                {myOrders.map((o) => <li key={o.id} className="flex items-center justify-between gap-2 rounded-md bg-note-blue/60 px-3 py-2 text-note-ink"><span className="min-w-0 truncate"><span className="hand text-lg">{o.id}</span> · {o.status.replaceAll("_", " ")} · {rs(o.total)}</span><Link to="/app/orders" search={{ order: o.id }} className="shrink-0 text-xs font-semibold hover:underline">On the board</Link></li>)}
               </ul>
             )}
           </Paper>

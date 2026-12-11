@@ -165,7 +165,7 @@ function InboxPage() {
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Open order</p>
                 {openOrder ? (
-                  <Link to="/app/orders" search={{ q: openOrder.id }} className="mt-1 block rounded-md bg-note-blue/70 p-3 text-sm text-note-ink hover:-translate-y-0.5">
+                  <Link to="/app/orders" search={{ order: openOrder.id }} className="mt-1 block rounded-md bg-note-blue/70 p-3 text-sm text-note-ink hover:-translate-y-0.5">
                     <span className="hand text-xl">{openOrder.id}</span> · {openOrder.status.replaceAll("_", " ")}
                     <span className="block text-xs">{openOrder.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}</span>
                     <span className="block text-xs">Due {fmtDue(openOrder.deadline)} · {rs(openOrder.total)}</span>

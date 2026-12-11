@@ -185,7 +185,7 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
     const cust = (id: string) => customerName(st, id);
     for (const e of st.escalations.filter((x) => x.biz === st.biz && x.status === "open")) out.push({ id: `esc:${e.id}`, kind: "escalation", title: `${cust(e.customerId)} needs you: ${e.reason.replaceAll("_", " ")}`, body: `“${e.summary}”`, to: "/app/inbox", search: { c: e.customerId } });
     for (const a of st.approvals.filter((x) => x.biz === st.biz && x.status === "pending")) out.push({ id: `appr:${a.id}`, kind: "approval", title: `Draft to approve: ${a.title}`, body: a.body, to: "/app/approvals" });
-    for (const o of st.orders.filter((x) => x.biz === st.biz && ["new", "confirmed", "in_production"].includes(x.status) && hoursLeft(x.deadline) < 2)) out.push({ id: `due:${o.id}`, kind: "due_soon", title: `${o.id} due ${hoursLeft(o.deadline) < 0 ? "and late" : "soon"}, not ready`, body: `${cust(o.customerId)} · ${o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}`, to: "/app/orders", search: { q: o.id } });
+    for (const o of st.orders.filter((x) => x.biz === st.biz && ["new", "confirmed", "in_production"].includes(x.status) && hoursLeft(x.deadline) < 2)) out.push({ id: `due:${o.id}`, kind: "due_soon", title: `${o.id} due ${hoursLeft(o.deadline) < 0 ? "and late" : "soon"}, not ready`, body: `${cust(o.customerId)} · ${o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}`, to: "/app/orders", search: { order: o.id } });
     for (const i of st.inventory.filter((x) => x.biz === st.biz && x.qty <= x.low)) out.push({ id: `low:${i.id}:${i.qty}`, kind: "low_stock", title: `${i.name} is low`, body: `${i.qty} ${i.unit} left · reorder ${i.reorder} ${i.unit}`, to: "/app/inventory" });
     const cap = st.settings.capacity[st.biz];
     const load = dayLoad(st.orders, st.biz, now());
@@ -262,8 +262,9 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
     // POST /api/orders/{id}/payment
     setPayment(id: string, payment: Payment, amountPaid?: number) {
       const st = get();
+      const before = st.orders.find((o) => o.id === id);
       commit({ ...st, orders: st.orders.map((o) => (o.id === id ? { ...o, payment, amountPaid: amountPaid ?? (payment === "paid" ? o.total : payment === "advance_paid" ? Math.round(o.total / 2) : 0) } : o)) });
-      toast.success(`Payment for ${id} marked ${payment.replace("_", " ")}`);
+      toast.success(`Payment for ${id} marked ${payment.replace("_", " ")}`, before ? { action: { label: "Undo", onClick: () => store.setPayment(id, before.payment, before.amountPaid) }, duration: 5000 } : undefined);
     },
     // POST /api/orders/{id}/assign-rider
     assignRider(id: string) {
@@ -419,7 +420,7 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
         stockLog: [{ id: `s-${st.seq}`, itemId, change, reason, orderId: null, at: now(), note }, ...st.stockLog],
       };
       commit(withLowPings(st, next));
-      toast.success(`${item.name}: ${change > 0 ? "+" : ""}${change} ${item.unit}`, { description: `Logged as ${reason}` });
+      toast.success(`${item.name}: ${change > 0 ? "+" : ""}${change} ${item.unit}`, { description: `Logged as ${reason}`, duration: 5000, action: { label: "Undo", onClick: () => store.adjustStock(itemId, -change, "correction", "Undo") } });
     },
     restock(itemId: string) {
       const item = get().inventory.find((i) => i.id === itemId);
