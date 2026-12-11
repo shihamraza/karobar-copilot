@@ -98,3 +98,14 @@ def test_intents(text, intent):
 
 def test_order_intent_with_items():
     assert detect_intent("2 chai chahiye", has_items=True) == "new_order"
+
+
+def test_address_without_keyword_after_delivery_word():
+    from tests.test_accuracy import _catalog, NOW
+    from app.nlp.extract import parse_order
+
+    r = parse_order("delivery, House 12 Street 4 F-7 Islamabad", _catalog(), NOW, expecting="fulfilment")
+    assert r.fulfilment == "delivery" and r.address == "House 12 Street 4 F-7 Islamabad" and not r.unknown_items
+    r = parse_order("2 cupcakes delivery house 7 street 3 kal 5 baje", _catalog(), NOW)
+    assert r.address == "house 7 street 3" and r.deadline and r.items[0].qty == 2
+    assert parse_order("ghar pe bhej dein, مکان 4 گلی 9 لاہور", _catalog(), NOW).address == "مکان 4 گلی 9 لاہور"

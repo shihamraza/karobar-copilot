@@ -143,7 +143,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | ID | Status | Where |
 |---|---|---|
 | UI-1..5 | todo (B) | |
-| SI-1 | mocked; rules-first, Nova when unsure; fake-client tests; live check `python -m app.aws.check` | `aws/bedrock.py`, `tests/test_bedrock.py` |
+| SI-1 | **verified live** (Nova Lite); rules-first, Nova when unsure; fake-client tests; live check `python -m app.aws.check` | `aws/bedrock.py`, `tests/test_bedrock.py` |
 | SI-2 | done (mock local folder; `POST /api/media` upload) | `aws/s3.py`, `routers/admin.py::upload_media` |
 | SI-3 | mocked | `aws/transcribe.py` |
 | SI-4 | mocked | `aws/rekognition.py` |

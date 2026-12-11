@@ -65,6 +65,9 @@ ADDRESS_KEYS = ["ghar ka address", "ghar ka pata", "delivery address", "address"
 ADDRESS_HINTS = re.compile(r"\b(house|h#|h\s?no|ghar|street|st|gali|block|phase|sector|road|rd|flat|apartment|apt|"
                            r"floor|mohalla|colony|town|society|dha|bahria|gulberg|gulshan|clifton|johar|model town|"
                            r"near|nazd|plot)\b|مکان|گلی|بلاک|فیز|سیکٹر|روڈ")
+# a strong address start: "delivery, House 12 Street 4 ..." has no "address" keyword but is clearly one
+ADDRESS_START = re.compile(r"\b(house|h ?#|h ?no|flat|plot|apartment|apt|street|gali|block|sector|phase)\s*[#.:]?\s*[\w-]*\d"
+                           r"|مکان|گلی|بلاک|سیکٹر|فیز")
 DELIVERY_WORDS = re.compile(r"\b(delivery|deliver|home delivery|ghar pe bhej|ghar par bhej|ghar bhej|bhijwa|bhijwana|bhej dena|bhej dein|send it)\b|ڈیلیوری|گھر بھیج")
 PICKUP_WORDS = re.compile(r"\b(pickup|pick up|pick-up|collect|khud le|le jaun|le jaunga|le jaungi|le jayenge|le jaenge|lene aa|lene aaun|lene aunga|aa ke le|aakar le|take ?away|self)\b|پک اپ|خود لے|لینے آ")
 DINE_WORDS = re.compile(r"\b(dine in|dine-in|dinein|yahan khana|yahin|table)\b")
@@ -209,6 +212,10 @@ def parse_order(text: str, catalog: Catalog, now: datetime, open_hour: int = 9, 
         addr, tail = _trim_address(addr, now, open_hour, close_hour)
         res.address = recover_original(text, addr)
         t = (t_rest + " " + tail).strip()
+    elif (expecting in ("fulfilment", "address") or DELIVERY_WORDS.search(t)) and (m_as := ADDRESS_START.search(t)):
+        a2, tail = _trim_address(t[m_as.start():], now, open_hour, close_hour)
+        res.address = recover_original(text, a2) if a2 else None
+        t = (t[:m_as.start()] + " " + tail).strip()
     elif expecting == "address" and (ADDRESS_HINTS.search(t) or len(t.split()) >= 2):
         a2, tail = _trim_address(t, now, open_hour, close_hour)
         res.address = recover_original(text, a2) if a2 else None

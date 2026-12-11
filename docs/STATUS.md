@@ -13,11 +13,11 @@
 | Chat bot (Urdu/English, parsing, confirm, escalations) | A | ✅ Done in mock mode |
 | Orders, approvals, notifications API | A | ✅ Done |
 | Inventory, capacity (base version) | A → C | ✅ Base done; C to extend |
-| Tests | A, C | ✅ 114 passing |
+| Tests | A, C | ✅ 115 passing |
 | Frontend (all screens) | B | ⏳ Not started |
 | 60-day demo history seed | C | ✅ Done (`seed/history.py`) |
 | Finance, dashboard, insights, production schedule, daily summary | C | ✅ Done (`services/analytics.py`, `jobs/extra.py`) |
-| AWS access (Bedrock, S3, Transcribe), WhatsApp number | C | ⏳ Unknown |
+| AWS access (Bedrock, S3, Transcribe), WhatsApp number | C | ✅ Bedrock (Nova Lite) + S3 verified live on 11 Dec; Transcribe/WhatsApp not yet |
 | CCTV module | C | 🔒 Only after the 3 AM checkpoint passes |
 
 ## Acceptance scenarios (SRS 7.1)
@@ -71,15 +71,14 @@ Run all tests: `powershell -File dev.ps1 test`
 - Fixed on C's branch: production schedule crashed on Windows (`%-I`); bot now says "that time has already passed"
 
 **Mocked or untested**
-- Bedrock: never run against real AWS (no credentials yet). Needs `BEDROCK_MODEL_ID` from the console
+- Bedrock: **verified live** (Nova Lite, us-east-1): parse 2–7 s, insights, S3 upload. Live bot handled "2 karahi (1 chicken half, 1 mutton full)", which rules miss, and sends vague items ("some bread") to the owner instead of guessing
 - WhatsApp: never sent or received a real message
 - Voice notes: mock transcript only
 
 **Next**
-1. Live Bedrock test as soon as there are credentials + a Nova model ID (`python -m app.aws.check`)
-2. Live WhatsApp test only if someone gets a Twilio sandbox (optional; the simulator is the demo path)
-3. Fix backend bugs B finds while wiring screens
-4. Still welcome: real-style customer messages from B or C to add to the test set
+1. Live WhatsApp test only if someone gets a Twilio sandbox (optional; the simulator is the demo path)
+2. Fix backend bugs B finds while wiring screens
+3. Still welcome: real-style customer messages from B or C to add to the test set
 
 **Demo tip:** run "Reset demo data" on the morning of the demo so "today/kal" line up with the seeded history (today's bakery capacity is seeded as full, which is useful for the capacity demo).
 
