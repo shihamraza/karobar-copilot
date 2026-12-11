@@ -135,7 +135,18 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-DEMO-3 | M | done (is_demo, fake +92000… numbers) | A | |
 | FR-DEMO-4 | S | done | A | `POST /api/demo/reset` |
 | FR-DEMO-5 | S | done | C | `seed/history.py` (weekend/evening peaks, Eid spike, udhaar balances) |
-| FR-RST-1..12 | C | frontend done in demo mode (B): zones, debounce, wait timers, late alert, manual fallback; needs `POST /api/cctv/frame` from C | C/B | `models/cctv.py`, `aws/rekognition.py`, `frontend/src/routes/app.camera.tsx` |
+| FR-RST-1 | C | done (B): page and waiter banner show only for restaurant + `cctv` module; all code in `frontend/src/lib/cctv/` + `routes/app.camera.tsx`; staff screen finds the banner via `import.meta.glob`, MediaPipe loaded with dynamic `import()` | B | `src/lib/cctv/*`, `routes/app.camera.tsx` |
+| FR-RST-2 | C | done (B): live laptop camera (consent dialog, LIVE · not recorded pill, auto-stop 5 min), staged video upload or scripted demo; label "Staged / live demo, not real customers" | B | `routes/app.camera.tsx` |
+| FR-RST-3 | C | done (B): drag to draw / move / resize zones on the live view, plus Quick zone (one click) | B | `routes/app.camera.tsx` |
+| FR-RST-4 | C | partial: on-device MediaPipe EfficientDet-Lite0 detector by default (DEC #33); Rekognition engine wired in the UI (`POST /api/cctv/frame` every `cctv_interval_s`, only when `aws_mock=false`) but **needs C's `routers/cctv.py`** | B/C | `src/lib/cctv/detector.ts` |
+| FR-RST-5 | C | done (B): confirmed tracks' box centres per zone, N checks in a row (unit-tested) | B | `src/lib/cctv/occupancy.ts`, `tracker.ts` |
+| FR-RST-6 | C | done (B): timer on zone, table card and waiter banner; staff ping at 60 s (20 s demo) with chime + vibration, repeats every 30 s | B | `occupancy.ts`, `staff-banner.tsx`, `sound.ts` |
+| FR-RST-7 | C | done (B): "I'm on it" on the waiter screen (another window via BroadcastChannel, a phone via the dev-server relay) stops the timer and records the waiter | B | `bus.ts`, `staff-banner.tsx` |
+| FR-RST-8 | C | done (B): owner alert at `attend_threshold_s` (3 min, 45 s demo) via `useLateTablePings` → bell + mocked owner WhatsApp | B | `lib/floor.ts`, `routes/app.camera.tsx` |
+| FR-RST-9 | C | done (B): session closes after N empty checks; someone coming back cancels it | B | `occupancy.ts` |
+| FR-RST-10 | C | done in browser (B): per-waiter average from `staffStats` incl. today's taps; per-day from the backend needs `GET /api/cctv/stats` (C) | B/C | `lib/floor.ts` |
+| FR-RST-11 | C | done (B): person boxes only; anonymous track numbers reset on stop; attendance is always a staff tap; no face, clothing, colour or badge features | B | `tracker.ts` |
+| FR-RST-12 | C | done (B): consent dialog; nothing recorded, stored or uploaded (frames stay in memory, pixelated by default) | B | `live.ts`, `routes/app.camera.tsx` |
 | FR-SEC-1 | M | done | A | `deps.py`, `POST /api/auth/login` |
 | FR-SEC-2 | S | done | A | role `staff` (orders, products read) |
 | FR-SEC-3 | S | done | A | bot answers only the customer's own orders |
@@ -196,5 +207,5 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | AC-6 | backend done (dashboard, finance, insights rules-fallback, Demo badge); UI waiting on B (`tests/test_analytics.py`) |
 | AC-7 | backend done (bot offers next slot; owner alert) |
 | AC-8 | code done (Whisper, Urdu+English; local default = no key, or groq); mock offline via sidecar. `tests/test_transcribe.py` |
-| AC-9 | todo (C) |
+| AC-9 | done in browser (B): live or staged camera → occupied after N checks → staff ping → owner alert → waiter's tap stops the timer; the waiter takes the dine-in order on the staff screen and it joins the board. Backend persistence needs C's `routers/cctv.py`. `frontend/e2e/cctv.spec.ts` |
 | AC-10 | backend done |

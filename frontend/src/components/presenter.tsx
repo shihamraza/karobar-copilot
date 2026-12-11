@@ -19,7 +19,10 @@ const STEPS: Step[] = [
   { to: "/app/deliveries", title: "Delivery with a live rider", say: "From an order, “Send for delivery” → approve → the courier is booked, the rider moves on the map, and the order marks itself delivered. Mock courier for now." },
   { to: "/app/schedule", title: "Capacity", say: "At 80% the owner is warned; at 100% the bot offers the customer the next free slot instead of accepting.", ac: "AC-7" },
   { to: "/app/finance", title: "Money", say: "Revenue vs profit by day, week and month, who owes money, and profit per product. The weekly note is written from computed totals only.", ac: "AC-6" },
-  { to: "/app/camera", title: "Restaurant: camera table timers", say: "Switch to the restaurant demo first. Rekognition counts people per table zone; after 3 checks a timer starts; a waiter's tap stops it; the owner is pinged if nobody comes.", ac: "AC-9", restaurant: true },
+  { to: "/app/camera", title: "Restaurant: start the camera on a table", say: "Ask first, then Start camera: nothing is recorded, the view is pixelated, no faces. Quick zone the table with one click. Boxes and anonymous track numbers follow people.", ac: "FR-RST-2/3, NFR-PRIV-2", restaurant: true },
+  { to: "/app/camera", title: "Occupied, then the staff ping", say: "The zone goes amber 1/3, 2/3, then occupied and the timer runs. At 0:20 (demo timings) the waiter's phone buzzes: “Table 2 · guests waiting · nobody yet”. At 0:45 the owner's bell gets the alert.", ac: "FR-RST-5/6/8", restaurant: true },
+  { to: "/app/camera", title: "A teammate taps “I'm on it”", say: "On the phone's waiter screen. The timer freezes and the time to attend is recorded against that waiter. Take the order there; it lands on the board as dine-in.", ac: "AC-9, FR-RST-7", restaurant: true },
+  { to: "/app/camera", title: "Average time to attend", say: "Stop camera. The per-waiter card shows the average time to attend, today's taps included. Only numbers were kept: no footage.", ac: "FR-RST-10", restaurant: true },
   { to: "/app/settings", title: "Runs offline, built on AWS", say: "Bedrock parses and writes insights, S3 stores media, Rekognition watches tables. Every service has a mock, so this whole demo runs without a network.", ac: "AC-10" },
 ];
 const KEY = "kc-presenter";
