@@ -81,7 +81,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | ID | Pri | Status | Owner | Where |
 |---|---|---|---|---|
 | FR-SCH-1 | M | done | A | `GET /api/orders` sorted by deadline |
-| FR-SCH-2 | S | contract | C | `GET /api/schedule/production` |
+| FR-SCH-2 | S | done | C | `services/analytics.py::production`, `GET /api/schedule/production` |
 | FR-SCH-3 | S | done | A/C | Business.capacity_per_day / capacity_per_slot / slot_minutes |
 | FR-SCH-4 | S | done | A/C | `capacity.after_confirm_check`, `GET /api/schedule/capacity` |
 | FR-SCH-5 | S | done | A | `capacity.next_available` used by the bot |
@@ -103,14 +103,18 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 ## Finance, dashboard, summary — owner C
 | ID | Pri | Status | Where |
 |---|---|---|---|
-| FR-FIN-1..5 | S/C | contract | `routers/analytics.py` |
+| FR-FIN-1, FR-FIN-2 | S | done | `services/analytics.py::finance`, `GET /api/finance` |
+| FR-FIN-3, FR-FIN-4 | S | done | `services/analytics.py::debtors`, `GET /api/finance/debtors` + customer balances |
+| FR-FIN-5 | C | done | `services/analytics.py::product_profit`, `GET /api/finance/products` |
 | FR-FIN-6 | S | done (by design) | no tax/wages/rent fields |
-| FR-BI-1, FR-BI-2 | M | contract | `GET /api/dashboard` |
-| FR-BI-3..5 | S | contract | `GET /api/dashboard` |
-| FR-BI-6 | S | contract (Bedrock helper ready: `Bedrock.insights`) | `GET /api/dashboard/insights` |
+| FR-BI-1, FR-BI-2 | M | done (API) / todo (UI) | `services/analytics.py::dashboard`, `GET /api/dashboard` |
+| FR-BI-3..5 | S | done (API) / todo (UI) | `GET /api/dashboard` (orders_by_hour/weekday, new/repeat, AOV) |
+| FR-BI-6 | S | done (rules fallback; Bedrock when `AWS_MOCK=false`) | `services/analytics.py::insights` |
 | FR-BI-7 | C | todo | |
 | FR-BI-8 | M | done (API `has_demo_data`) / todo (UI) | `GET /api/dashboard` |
-| FR-SUM-1..3 | S | contract | `/api/summary/*`, `jobs/extra.py` hook, Business.summary_time |
+| FR-SUM-1 | S | done | `services/analytics.py::summary_text`, `GET /api/summary/preview` |
+| FR-SUM-2 | S | done | `POST /api/summary/send-now` → owner channel + notification |
+| FR-SUM-3 | S | done | `jobs/extra.py::register` (cron at Business.summary_time) |
 
 ## Catalog, packs, demo data, access
 | ID | Pri | Status | Owner | Where |
@@ -125,11 +129,11 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | FR-PACK-2 | S | done (advance %), slots via capacity | A | `_payment_line`, Business.advance_percent |
 | FR-PACK-3 | S | done (API: `POST /api/orders` with table_number, staff PIN) / todo (UI) | B | |
 | FR-PACK-4 | C | todo | C | |
-| FR-DEMO-1 | M | partial (catalog, stock, customers; 60-day history = C) | C | `seed/seed.py`, hook `seed/history.py` |
+| FR-DEMO-1 | M | done | C | `seed/seed.py` + `seed/history.py::generate` (60-day orders, payments, events) |
 | FR-DEMO-2 | M | done | A | `seed/catalogs.py` (home_bakery, restaurant) |
 | FR-DEMO-3 | M | done (is_demo, fake +92000… numbers) | A | |
 | FR-DEMO-4 | S | done | A | `POST /api/demo/reset` |
-| FR-DEMO-5 | S | todo | C | |
+| FR-DEMO-5 | S | done | C | `seed/history.py` (weekend/evening peaks, Eid spike, udhaar balances) |
 | FR-RST-1..12 | C | todo (tables + Rekognition wrapper ready) | C | `models/cctv.py`, `aws/rekognition.py` |
 | FR-SEC-1 | M | done | A | `deps.py`, `POST /api/auth/login` |
 | FR-SEC-2 | S | done | A | role `staff` (orders, products read) |
@@ -140,7 +144,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 |---|---|---|
 | UI-1..5 | todo (B) | |
 | SI-1 | mocked (code ready) | `aws/bedrock.py` |
-| SI-2 | mocked (local folder) | `aws/s3.py` |
+| SI-2 | done (mock local folder; `POST /api/media` upload) | `aws/s3.py`, `routers/admin.py::upload_media` |
 | SI-3 | mocked | `aws/transcribe.py` |
 | SI-4 | mocked | `aws/rekognition.py` |
 | SI-5 | partial | `channels/whatsapp.py` |
@@ -183,7 +187,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | AC-3 | backend done |
 | AC-4 | backend done |
 | AC-5 | backend done |
-| AC-6 | waiting on C (dashboard) |
+| AC-6 | backend done (dashboard, finance, insights rules-fallback, Demo badge); UI waiting on B (`tests/test_analytics.py`) |
 | AC-7 | backend done (bot offers next slot; owner alert) |
 | AC-8 | mocked |
 | AC-9 | todo (C) |

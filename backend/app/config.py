@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     bedrock_model_id: str = "anthropic.claude-3-5-haiku-20241022-v1:0"
     bedrock_timeout_s: float = 12.0
     s3_bucket: str = ""
-    transcribe_language_codes: str = "ur-PK,en-US"
+    transcribe_language_codes: str = "en-US"  # Transcribe has no Urdu; voice notes are English-only
     rekognition_min_interval_s: float = 2.0
 
     # Messaging

@@ -9,15 +9,14 @@ from datetime import date, timedelta
 from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import schemas as S
 from app.db import get_db
 from app.deps import require_owner
-from app.models import Order
-from app.services import capacity
+from app.services import analytics, capacity
 from app.services.common import get_business, local_now
+from app.services.notifications import notify, send_to_owner_channel
 
 router = APIRouter(prefix="/api", tags=["analytics"], dependencies=[Depends(require_owner)])
 
@@ -25,40 +24,32 @@ router = APIRouter(prefix="/api", tags=["analytics"], dependencies=[Depends(requ
 @router.get("/finance", response_model=S.FinanceOut)
 def finance(granularity: Literal["day", "week", "month"] = "day", start: Optional[date] = None,
             end: Optional[date] = None, db: Session = Depends(get_db)):
-    """FR-FIN-1/2. TODO(workstream C): revenue/cost/profit per period."""
-    return S.FinanceOut(granularity=granularity, points=[], total_revenue_paisa=0, total_profit_paisa=0,
-                        total_outstanding_paisa=0)
+    """FR-FIN-1/2: revenue/cost/profit per period and total outstanding."""
+    return S.FinanceOut(**analytics.finance(db, granularity, start, end))
 
 
 @router.get("/finance/debtors", response_model=list[S.DebtorOut])
 def debtors(db: Session = Depends(get_db)):
-    """FR-FIN-4. TODO(workstream C): who owes money, amounts and ages."""
-    return []
+    """FR-FIN-4: who owes money, amounts and ages, largest first."""
+    return [S.DebtorOut(**r) for r in analytics.debtors(db)]
 
 
 @router.get("/finance/products", response_model=list[S.ProductProfitOut])
 def product_profit(start: Optional[date] = None, end: Optional[date] = None, db: Session = Depends(get_db)):
-    """FR-FIN-5 [C]. TODO(workstream C)."""
-    return []
+    """FR-FIN-5 [C]: profit per product over the range."""
+    return [S.ProductProfitOut(**r) for r in analytics.product_profit(db, start, end)]
 
 
 @router.get("/dashboard", response_model=S.DashboardOut)
 def dashboard(start: Optional[date] = None, end: Optional[date] = None, db: Session = Depends(get_db)):
-    """FR-BI-1..5, FR-BI-8. TODO(workstream C)."""
-    biz = get_business(db)
-    end = end or local_now(biz).date()
-    start = start or end - timedelta(days=29)
-    has_demo = db.scalar(select(Order.id).where(Order.is_demo.is_(True)).limit(1)) is not None or biz.is_demo
-    return S.DashboardOut(start=start, end=end, revenue_profit=[], top_products=[], orders_by_hour=[0] * 24,
-                          orders_by_weekday=[0] * 7, new_customers=0, repeat_customers=0,
-                          average_order_value_paisa=0, total_orders=0, has_demo_data=has_demo)
+    """FR-BI-1..5, FR-BI-8: revenue vs profit, top products, orders by hour/weekday, new vs repeat."""
+    return S.DashboardOut(**analytics.dashboard(db, start, end))
 
 
 @router.get("/dashboard/insights", response_model=S.InsightsOut)
 def insights(db: Session = Depends(get_db)):
-    """FR-BI-6. TODO(workstream C): compute aggregates, then app.aws.bedrock.get_bedrock().insights(aggs);
-    fall back to a rules-based sentence when Bedrock is unavailable."""
-    return S.InsightsOut(text="Insights will appear here once there is enough data.", generated_by="rules", aggregates={})
+    """FR-BI-6: aggregates -> Bedrock bullets, falling back to a rules sentence in mock mode."""
+    return S.InsightsOut(**analytics.insights(db))
 
 
 @router.get("/schedule/capacity", response_model=list[S.CapacityDay])
@@ -70,17 +61,23 @@ def capacity_days(start: Optional[date] = None, days: int = 14, db: Session = De
 
 @router.get("/schedule/production", response_model=list[S.ProductionGroup])
 def production(day: Optional[date] = None, db: Session = Depends(get_db)):
-    """FR-SCH-2. TODO(workstream C): group confirmed/in_production orders by product and time window."""
-    return []
+    """FR-SCH-2: confirmed/in_production orders grouped by product and time window."""
+    return [S.ProductionGroup(**g) for g in analytics.production(db, day)]
 
 
 @router.get("/summary/preview", response_model=S.SummaryOut)
 def summary_preview(db: Session = Depends(get_db)):
-    """FR-SUM-1. TODO(workstream C): build the evening summary text."""
-    return S.SummaryOut(text="Daily summary not implemented yet.", sent=False)
+    """FR-SUM-1: build the evening summary text without sending it."""
+    return S.SummaryOut(text=analytics.summary_text(db), sent=False)
 
 
 @router.post("/summary/send-now", response_model=S.SummaryOut)
 def summary_send_now(db: Session = Depends(get_db)):
-    """FR-SUM-2. TODO(workstream C): build + send via services.notifications.send_to_owner_channel(kind='summary')."""
-    return S.SummaryOut(text="Daily summary not implemented yet.", sent=False)
+    """FR-SUM-2: build the summary, send it to the owner channel and record an in-app notification."""
+    biz = get_business(db)
+    text = analytics.summary_text(db)
+    send_to_owner_channel(db, biz.owner_contact, text, kind="summary")
+    notify(db, "daily_summary", "Daily summary", text, link="/dashboard", ping=False,
+           dedupe_key=f"summary:{local_now(biz).date()}")
+    db.commit()
+    return S.SummaryOut(text=text, sent=True)

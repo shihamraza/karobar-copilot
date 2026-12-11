@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import hmac
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -58,6 +58,39 @@ def demo_reset(body: S.DemoResetIn):
     from app.seed.seed import reset_demo
 
     return reset_demo(body.preset, body.days)
+
+
+MAX_MEDIA_BYTES = 10 * 1024 * 1024  # 10 MB
+_EXT = {"jpeg": "jpg", "svg+xml": "svg", "x-m4a": "m4a", "mpeg": "mp3"}
+
+
+def _ext_for(content_type: str, filename: str | None) -> str:
+    sub = content_type.split("/", 1)[-1].split(";")[0].strip()
+    if sub:
+        return _EXT.get(sub, sub)
+    if filename and "." in filename:
+        return filename.rsplit(".", 1)[-1].lower()
+    return "bin"
+
+
+@router.post("/media", response_model=S.MediaUploadOut, dependencies=[Depends(require_owner)])
+async def upload_media(file: UploadFile = File(...)):
+    """Store an uploaded photo (or audio) in S3 and return its URI (SI-2, DR-6). No AI reading.
+    Clients attach the returned URI as `media_url` (e.g. a reference photo on an order, a menu
+    image, or a voice note). Mock mode writes to a local folder; real mode writes to S3_BUCKET."""
+    from app.aws import s3
+
+    ct = (file.content_type or "").lower().split(";")[0].strip()
+    if not (ct.startswith("image/") or ct.startswith("audio/")):
+        raise HTTPException(415, "Only image/* or audio/* uploads are allowed")
+    data = await file.read()
+    if not data:
+        raise HTTPException(422, "Empty file")
+    if len(data) > MAX_MEDIA_BYTES:
+        raise HTTPException(413, "File too large (max 10 MB)")
+    prefix = "photos" if ct.startswith("image/") else "voice"
+    uri = s3.put_bytes(data, prefix, _ext_for(ct, file.filename), ct)
+    return S.MediaUploadOut(uri=uri, content_type=ct)
 
 
 @router.get("/debug/decisions", dependencies=[Depends(require_owner)])

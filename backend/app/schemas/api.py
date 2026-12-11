@@ -602,5 +602,11 @@ class HealthOut(BaseModel):
     version: str
 
 
+class MediaUploadOut(BaseModel):
+    """Result of POST /api/media: a stored S3 (or mock-local) URI to attach as media_url."""
+    uri: str
+    content_type: str
+
+
 OrderDetail.model_rebuild()
 CustomerDetail.model_rebuild()

@@ -22,3 +22,8 @@
 | 18 | WhatsApp adapters are written with httpx (no twilio SDK); signature checks are implemented by hand per provider docs. | Fewer dependencies; one adapter interface. |
 | 19 | `CLAUDE.md` is a condensed version of the build prompt (rules and conventions); the SRS stays the source of truth. | Keeps teammates' Claude sessions focused. |
 | 20 | Fake phone numbers use the `+920000000…` range. | FR-DEMO-3: obviously fake. |
+| 21 | History seed sets order status directly and writes OrderEvents by hand instead of calling `change_status`. | Avoids draining today's live stock and firing thousands of low-stock/capacity notifications; keeps the live AC-2 demo (confirm → cocoa low) intact. |
+| 22 | Analytics group orders by their business-local `created_at` date; only committed orders (confirmed..delivered) count as revenue; profit = total − cost. | One consistent period key across finance, dashboard, insights and summary (FR-FIN/FR-BI). `new`/`cancelled` excluded. |
+| 23 | History generation is deterministic (fixed RNG seed `20261212`). | Reproducible demo and stable tests. |
+| 24 | Insights call Bedrock only when `AWS_MOCK=false`; otherwise a rules sentence built from the same aggregates (`generated_by` says which). | FR-BI-6, NFR-REL-2; the model only ever sees computed aggregates, never invents figures. |
+| 25 | Analytics logic lives in `services/analytics.py` (pure functions); `routers/analytics.py` only validates and serialises. | Testable without HTTP (NFR-MAIN-2); router contract unchanged. |

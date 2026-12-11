@@ -10,6 +10,7 @@ Interactive docs while the server runs: http://localhost:8000/docs
 - **Live updates:** poll every 2 s (TanStack Query `refetchInterval: 2000`). Poll `/api/counts` for the sidebar badges.
 - **Demo badge:** `GET /api/dashboard` → `has_demo_data`, and every record has `is_demo`.
 - **Urdu text:** messages may be in Urdu script, so render with `dir="auto"`.
+- **Media uploads:** `POST /api/media` (multipart `file`, image/* or audio/*, ≤10 MB) stores the file in S3 (a local folder in mock mode) and returns `{uri, content_type}`. Attach `uri` as `media_url` when sending a message, or as a reference-photo link on an order. Photos are stored only, not AI-read.
 
 ## Screens → endpoints (B)
 | Screen | Endpoints |

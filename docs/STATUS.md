@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Fri 11 Dec, evening, by Shiham (A)
+**Last updated:** Fri 11 Dec, evening — C: history seed + analytics + daily summary done (102 tests)
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -13,10 +13,10 @@
 | Chat bot (Urdu/English, parsing, confirm, escalations) | A | ✅ Done in mock mode |
 | Orders, approvals, notifications API | A | ✅ Done |
 | Inventory, capacity (base version) | A → C | ✅ Base done; C to extend |
-| Tests | A | ✅ 94 passing |
+| Tests | A, C | ✅ 102 passing |
 | Frontend (all screens) | B | ⏳ Not started |
-| 60-day demo history seed | C | ⏳ Not started |
-| Finance, dashboard, insights, production schedule, daily summary | C | ⏳ API shapes ready; logic not started |
+| 60-day demo history seed | C | ✅ Done (`seed/history.py`) |
+| Finance, dashboard, insights, production schedule, daily summary | C | ✅ Done (`services/analytics.py`, `jobs/extra.py`) |
 | AWS access (Bedrock, S3, Transcribe), WhatsApp number | C | ⏳ Unknown |
 | CCTV module | C | 🔒 Only after the 3 AM checkpoint passes |
 
@@ -29,7 +29,7 @@
 | AC-3 [M] | Photo request escalates; owner pinged | ✅ | ⏳ | B: notifications |
 | AC-4 [M] | Drafted message waits in approval queue | ✅ | ⏳ | B: approvals screen |
 | AC-5 [M] | Status moves record events and draft a customer update | ✅ | ⏳ | B: board |
-| AC-6 [S] | Dashboard: revenue vs profit, top products, insights, Demo badge | ⏳ | ⏳ | C: dashboard logic + history; B: charts |
+| AC-6 [S] | Dashboard: revenue vs profit, top products, insights, Demo badge | ✅ | ⏳ | B: charts |
 | AC-7 [S] | Capacity full: owner alert, bot offers next slot | ✅ | ⏳ | B |
 | AC-8 [C] | Voice note transcribed and parsed | 🟡 mock only | ⏳ | C: Transcribe access |
 | AC-9 [C] | CCTV table timer | ⏳ | ⏳ | C, after checkpoint |
@@ -93,20 +93,22 @@ Start from [`API.md`](API.md). For local dev, set `AUTH_DISABLED=true` in `.env`
 
 ## Person C: AWS, data and ops
 
-**Done:** base inventory and capacity services written by A (`services/inventory.py`, `services/capacity.py`)
+**Done**
+- `seed/history.py::generate`: 60 days of orders, items, payments and status events with weekend/evening peaks, an Eid spike and udhaar balances. Deterministic; `is_demo`; does **not** drain live stock. `seed.reset_demo` calls it automatically.
+- `services/analytics.py` + `routers/analytics.py`: finance (day/week/month), debtors, product profit, dashboard (revenue vs profit, top products, orders by hour/weekday, new vs repeat, AOV), insights (Bedrock with rules fallback), production schedule, daily-summary text. **AC-6 backend passes.**
+- `jobs/extra.py::register`: daily summary cron at `Business.summary_time`.
+- `tests/test_analytics.py` (8 tests). `docs/AWS_SETUP.md`: how to get real AWS access.
 
 **Next**
-1. Report AWS status to the team: Bedrock model access, Transcribe Urdu in your region, Twilio sandbox
-2. `backend/app/seed/history.py` → `generate(db, preset, days)`: 60 days of orders, payments and conversations, weekend/evening peaks, a festival spike, unpaid balances. B needs this early for charts.
-3. Fill in `routers/analytics.py`: finance, debtors, dashboard, insights, production schedule, summary
-4. `backend/app/jobs/extra.py` → `register(scheduler)`: daily summary
-5. After the checkpoint: CCTV (`routers/cctv.py`) or README, demo script and video
+1. AWS/WhatsApp are mock-only for now — no credentials. See [`AWS_SETUP.md`](AWS_SETUP.md) to go live later; the demo runs fully offline without it.
+2. Stretch (not blocking the spine): `inventory/shortages` (FR-INV-8), capacity shortfall flag (FR-SCH-7), `FR-BI-7` seasonal.
+3. After the 3 AM checkpoint: CCTV (`routers/cctv.py`) **or** README + demo script + video.
 
 See "Hooks for C" in [`API.md`](API.md).
 
 ## Who is waiting on whom
 
-- **B waits on C** for history data (charts are empty without it) and the dashboard/finance logic
+- **B** is unblocked on C: history data + dashboard/finance/insights logic are done (`/api/dashboard`, `/api/finance`, `/api/finance/debtors`, `/api/schedule/production`, `/api/summary/preview`)
 - **A waits on C** for AWS and WhatsApp credentials (live tests only; the demo works without them)
 - **Everyone waits on B** for the demo itself: the backend has no screens yet
 

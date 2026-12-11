@@ -232,6 +232,66 @@
         }
       }
     },
+    "/api/media": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Upload Media",
+        "description": "Store an uploaded photo (or audio) in S3 and return its URI (SI-2, DR-6). No AI reading.\nClients attach the returned URI as `media_url` (e.g. a reference photo on an order, a menu\nimage, or a voice note). Mock mode writes to a local folder; real mode writes to S3_BUCKET.",
+        "operationId": "upload_media_api_media_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_media_api_media_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaUploadOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/debug/decisions": {
       "get": {
         "tags": [
@@ -3228,7 +3288,7 @@
           "analytics"
         ],
         "summary": "Finance",
-        "description": "FR-FIN-1/2. TODO(workstream C): revenue/cost/profit per period.",
+        "description": "FR-FIN-1/2: revenue/cost/profit per period and total outstanding.",
         "operationId": "finance_api_finance_get",
         "parameters": [
           {
@@ -3327,7 +3387,7 @@
           "analytics"
         ],
         "summary": "Debtors",
-        "description": "FR-FIN-4. TODO(workstream C): who owes money, amounts and ages.",
+        "description": "FR-FIN-4: who owes money, amounts and ages, largest first.",
         "operationId": "debtors_api_finance_debtors_get",
         "parameters": [
           {
@@ -3381,7 +3441,7 @@
           "analytics"
         ],
         "summary": "Product Profit",
-        "description": "FR-FIN-5 [C]. TODO(workstream C).",
+        "description": "FR-FIN-5 [C]: profit per product over the range.",
         "operationId": "product_profit_api_finance_products_get",
         "parameters": [
           {
@@ -3469,7 +3529,7 @@
           "analytics"
         ],
         "summary": "Dashboard",
-        "description": "FR-BI-1..5, FR-BI-8. TODO(workstream C).",
+        "description": "FR-BI-1..5, FR-BI-8: revenue vs profit, top products, orders by hour/weekday, new vs repeat.",
         "operationId": "dashboard_api_dashboard_get",
         "parameters": [
           {
@@ -3553,7 +3613,7 @@
           "analytics"
         ],
         "summary": "Insights",
-        "description": "FR-BI-6. TODO(workstream C): compute aggregates, then app.aws.bedrock.get_bedrock().insights(aggs);\nfall back to a rules-based sentence when Bedrock is unavailable.",
+        "description": "FR-BI-6: aggregates -> Bedrock bullets, falling back to a rules sentence in mock mode.",
         "operationId": "insights_api_dashboard_insights_get",
         "parameters": [
           {
@@ -3684,7 +3744,7 @@
           "analytics"
         ],
         "summary": "Production",
-        "description": "FR-SCH-2. TODO(workstream C): group confirmed/in_production orders by product and time window.",
+        "description": "FR-SCH-2: confirmed/in_production orders grouped by product and time window.",
         "operationId": "production_api_schedule_production_get",
         "parameters": [
           {
@@ -3755,7 +3815,7 @@
           "analytics"
         ],
         "summary": "Summary Preview",
-        "description": "FR-SUM-1. TODO(workstream C): build the evening summary text.",
+        "description": "FR-SUM-1: build the evening summary text without sending it.",
         "operationId": "summary_preview_api_summary_preview_get",
         "parameters": [
           {
@@ -3805,7 +3865,7 @@
           "analytics"
         ],
         "summary": "Summary Send Now",
-        "description": "FR-SUM-2. TODO(workstream C): build + send via services.notifications.send_to_owner_channel(kind='summary').",
+        "description": "FR-SUM-2: build the summary, send it to the owner channel and record an in-app notification.",
         "operationId": "summary_send_now_api_summary_send_now_post",
         "parameters": [
           {
@@ -4129,6 +4189,20 @@
         "type": "object",
         "title": "ApproveIn",
         "description": "Approve, or Edit-then-approve when `edited_text` is given (FR-APP-4)."
+      },
+      "Body_upload_media_api_media_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_media_api_media_post"
       },
       "BusinessOut": {
         "properties": {
@@ -5566,6 +5640,25 @@
           "pin"
         ],
         "title": "LoginIn"
+      },
+      "MediaUploadOut": {
+        "properties": {
+          "uri": {
+            "type": "string",
+            "title": "Uri"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uri",
+          "content_type"
+        ],
+        "title": "MediaUploadOut",
+        "description": "Result of POST /api/media: a stored S3 (or mock-local) URI to attach as media_url."
       },
       "MessageOut": {
         "properties": {
