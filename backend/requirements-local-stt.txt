@@ -3,3 +3,6 @@
 # Pulls in CTranslate2 + PyAV (bundled ffmpeg). The Whisper model (WHISPER_LOCAL_MODEL) downloads
 # on first use — pre-download it on the demo/host machine so it isn't fetched live.
 faster-whisper>=1.0
+# PyAV 17+ dropped av.open(metadata_errors=...), which faster-whisper 1.2.x passes -> every
+# transcription fails with TypeError. 16.1.0 verified with faster-whisper 1.2.1 on Windows.
+av>=12,<17

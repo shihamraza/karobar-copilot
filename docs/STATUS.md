@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Sat 12 Dec, ~02:45 — A: remaining backend [S]/[C] items done (at-risk orders, bakery fields, stock shortages, seasonal demand, menu-photo catalog draft, reservations; new endpoints in `API.md`). C: outbound catalog photos, and voice notes now transcribe in **Urdu + English** via Whisper (`STT_PROVIDER=local` default, no key; was Amazon Transcribe, English-only/blocked). **199 tests pass.**
+**Last updated:** Sat 12 Dec, ~03:15 — A: **voice notes work end to end** with C's local Whisper (English clip → order read-back → confirmed, ~9 s on a laptop CPU). Fixed: PyAV 17+ breaks faster-whisper (pinned `av<17`); old databases now get new columns automatically (was crashing every bot message after the catalog-photo change). **200 tests pass.**
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -72,6 +72,7 @@ Run all tests: `powershell -File dev.ps1 test`
 - Fixed on C's branch: production schedule crashed on Windows (`%-I`); bot now says "that time has already passed"
 - **Live WhatsApp (FR-CH-3):** Meta Cloud API test number +1 555-141-4583, permanent system-user token, webhook signature checks on. Real messages from a Pakistani number were received, answered (incl. Bedrock), and Meta confirmed sent → delivered → read. Each webhook event is logged as one line (types, statuses, error codes; never message text)
 - **[S]/[C] backend batch (12 Dec):** `GET /api/schedule/at-risk` (FR-SCH-7), bakery `pack_fields` flavour/size/reference photo (FR-PACK-1), `GET /api/inventory/shortages` (FR-INV-8), `GET /api/dashboard/seasonal` (FR-BI-7), menu photo → Bedrock vision draft → review → save (FR-CAT-5, verified live), `POST/GET /api/reservations` using capacity (FR-SCH-6). WhatsApp voice/photos are stored in S3; photo captions kept
+- **Voice notes (AC-8):** WhatsApp voice → S3 → local Whisper → normal bot pipeline; model preloads at startup (~5 s). Setup on the demo laptop: `pip install -r backend/requirements-local-stt.txt` (first run downloads the ~480 MB "small" model). Urdu speech not yet tested by A (no Urdu test voice on Windows): send a real Urdu voice note from a phone
 - Bot ends the chat politely on "nothing", "bas", "bye", "kuch nahi", "Allah Hafiz" (en / Roman Urdu / Urdu script): goodbye, session reset, unconfirmed draft dropped, no owner escalation. "Cancel" with nothing to cancel also closes the session
 
 **Mocked or untested**
