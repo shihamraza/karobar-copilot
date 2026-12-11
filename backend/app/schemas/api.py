@@ -575,6 +575,13 @@ class CapacityDay(BaseModel):
     level: Literal["ok", "warning", "full"]
 
 
+class AtRiskOrder(BaseModel):
+    """FR-SCH-7: an order whose deadline cannot be met given capacity."""
+    order_id: int
+    deadline: datetime
+    reason: str
+
+
 class ProductionGroup(BaseModel):
     product_id: int
     product_name: str

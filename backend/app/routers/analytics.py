@@ -59,6 +59,13 @@ def capacity_days(start: Optional[date] = None, days: int = 14, db: Session = De
     return [S.CapacityDay(**capacity.day_status(db, start + timedelta(days=i))) for i in range(min(days, 60))]
 
 
+@router.get("/schedule/at-risk", response_model=list[S.AtRiskOrder])
+def at_risk(start: Optional[date] = None, days: int = 14, db: Session = Depends(get_db)):
+    """FR-SCH-7: open orders on days/slots booked past capacity (their deadline can't be met)."""
+    start = start or local_now(get_business(db)).date()
+    return [S.AtRiskOrder(**r) for r in capacity.at_risk(db, start, min(days, 60))]
+
+
 @router.get("/schedule/production", response_model=list[S.ProductionGroup])
 def production(day: Optional[date] = None, db: Session = Depends(get_db)):
     """FR-SCH-2: confirmed/in_production orders grouped by product and time window."""

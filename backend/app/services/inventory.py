@@ -52,6 +52,42 @@ def _apply(db: Session, order: Order, sign: int, reason: str) -> None:
 def deduct_for_order(db: Session, order: Order) -> None:
     _apply(db, order, -1, "order")
     check_low_stock(db)
+    check_shortages(db)
+
+
+def shortages(db: Session) -> list[dict]:
+    """FR-INV-8: stock is deducted at confirmation, so confirmed orders not yet made already sit in
+    `quantity`. An item is short when those orders need more than is physically on hand, i.e. its
+    quantity went below zero. Returns required (by open orders) vs physically available."""
+    from sqlalchemy import select as _select
+
+    open_orders = db.scalars(_select(Order).where(Order.status.in_(("confirmed", "in_production"))))
+    need: dict[int, float] = {}
+    for o in open_orders:
+        for item_id, q in requirements_for_order(db, o).items():
+            need[item_id] = need.get(item_id, 0.0) + q
+    out = []
+    for item_id, req in need.items():
+        item = db.get(InventoryItem, item_id)
+        if item is None or item.quantity >= 0:
+            continue
+        physical = round(item.quantity + req, 4)
+        out.append({"item_id": item.id, "name": item.name, "required": round(req, 4),
+                    "available": max(physical, 0.0), "unit": item.unit})
+    return sorted(out, key=lambda r: r["name"])
+
+
+def check_shortages(db: Session) -> list[dict]:
+    """Owner ping when confirmed orders need more stock than is on hand (deduplicated per item per day)."""
+    from datetime import date as _date
+
+    rows = shortages(db)
+    for r in rows:
+        short = round(r["required"] - r["available"], 3)
+        notify(db, "low_stock", f"Not enough {r['name']} for confirmed orders",
+               f"Open orders need {r['required']:g} {r['unit']}, only {r['available']:g} on hand (short {short:g}).",
+               link="/inventory", dedupe_key=f"short:{r['item_id']}:{_date.today()}")
+    return rows
 
 
 def restore_for_order(db: Session, order: Order) -> None:

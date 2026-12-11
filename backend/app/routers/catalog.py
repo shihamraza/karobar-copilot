@@ -124,5 +124,5 @@ def get_shopping_list(db: Session = Depends(get_db)):
 
 @router.get("/inventory/shortages", response_model=list[S.StockShortage], dependencies=[Depends(require_owner)])
 def shortages(db: Session = Depends(get_db)):
-    """FR-INV-8 [C] - TODO(workstream C): compare upcoming confirmed orders' recipe needs with stock."""
-    return []
+    """FR-INV-8: items that confirmed (not yet made) orders need more of than is on hand."""
+    return [S.StockShortage(**r) for r in inventory.shortages(db)]
