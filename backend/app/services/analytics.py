@@ -251,7 +251,7 @@ def production(db: Session, day: date | None = None) -> list[dict]:
         out.append({"product_id": pid, "product_name": name,
                     "window_end": to_utc_naive(window_local, biz),
                     "qty": qty, "unit": unit, "order_ids": sorted(g["order_ids"]),
-                    "label": f"{qty_str} {noun} by {window_local:%-I:%M %p}"})
+                    "label": f"{qty_str} {noun} by {window_local.strftime('%I:%M %p').lstrip('0')}"})  # %-I fails on Windows
     return out
 
 

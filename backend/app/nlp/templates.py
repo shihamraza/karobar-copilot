@@ -54,6 +54,11 @@ T: dict[str, dict[str, str]] = {
         "ur_roman": "Maazrat, waqt samajh nahi aaya. Aise likhein: \"kal shaam 5 baje\".",
         "ur_script": "معذرت، وقت سمجھ نہیں آیا۔ ایسے لکھیں: \"کل شام 5 بجے\"۔",
     },
+    "deadline_past": {
+        "en": "That time has already passed. When do you need it? (e.g. tomorrow 5 pm)",
+        "ur_roman": "Yeh waqt guzar chuka hai. Kab tak chahiye? (jaise kal shaam 5 baje)",
+        "ur_script": "یہ وقت گزر چکا ہے۔ کب تک چاہیے؟ (جیسے کل شام 5 بجے)",
+    },
     "readback_head": {"en": "Your order:", "ur_roman": "Aapka order:", "ur_script": "آپ کا آرڈر:"},
     "readback_total": {"en": "Total: {total}", "ur_roman": "Total: {total}", "ur_script": "کل رقم: {total}"},
     "readback_delivery_fee": {"en": "Delivery fee: {fee}", "ur_roman": "Delivery charges: {fee}", "ur_script": "ڈیلیوری چارجز: {fee}"},

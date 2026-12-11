@@ -132,13 +132,13 @@ def test_status_question_and_owner_takeover(bakery, client, chat):
 def test_cancel_before_and_after_production(restaurant, client, chat):
     chat.say("Assalam o alaikum")
     chat.say("English")
-    chat.say("2 chicken biryani, pickup, today 9 pm")
+    chat.say("2 chicken biryani, pickup, tomorrow 9 pm")
     chat.say("yes")
     r = chat.say("cancel my order")
     assert "cancel order" in r
     r = chat.say("yes")
     assert "has been cancelled" in r
-    chat.say("1 chicken biryani pickup today 10 pm")
+    chat.say("1 chicken biryani pickup tomorrow 10 pm")
     chat.say("yes")
     o = next(x for x in client.get("/api/orders").json() if x["status"] == "confirmed")
     client.post(f"/api/orders/{o['id']}/status", json={"to_status": "in_production"})
@@ -150,3 +150,14 @@ def test_cancel_before_and_after_production(restaurant, client, chat):
 def test_ac10_health_reports_mock(client, bakery):
     h = client.get("/api/health").json()
     assert h["aws_mock"] and not h["bedrock_available"] and h["status"] == "ok"
+
+
+def test_past_time_is_explained(bakery, chat):
+    chat.say("I want 2 cupcakes pickup")
+    r = chat.say("yesterday")  # not a time -> re-ask
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    past = (datetime.now(ZoneInfo("Asia/Karachi")) - timedelta(hours=1))
+    if past.date() == (past + timedelta(hours=1)).date():  # skip right after midnight
+        r = chat.say(f"today {past.strftime('%I:%M %p').lstrip('0').lower().replace(' ', '')}")
+        assert "already passed" in r

@@ -399,6 +399,9 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
         if not merged and a.intent == "product_question":
             _answer_question(ctx, a, text)
             return _next_step(ctx)
+        if not merged and ctx.state.pop("deadline_past", None):
+            ctx.say(t("deadline_past", ctx.lang))  # understood, just in the past: not a failed attempt
+            return
         if not merged:
             n = ctx.state.get("attempts", 0) + 1
             ctx.state["attempts"] = n
@@ -409,7 +412,8 @@ def _process(ctx: Ctx, text: str, from_pending: bool = False) -> None:
                 ctx.say(t("escalated", ctx.lang))
                 return
             if asking == "deadline":
-                ctx.say(t("ask_deadline_again", ctx.lang))
+                past = ctx.state.pop("deadline_past", None)
+                ctx.say(t("deadline_past" if past else "ask_deadline_again", ctx.lang))
                 return
         else:
             ctx.state["attempts"] = 0
@@ -499,7 +503,10 @@ def _merge(ctx: Ctx, p: ParseResult, text: str) -> bool:
         dl = to_utc_naive(p.deadline)
         if dl > utcnow() - timedelta(minutes=5):
             d["deadline"] = dl.isoformat()
+            ctx.state.pop("deadline_past", None)
             changed = True
+        else:
+            ctx.state["deadline_past"] = True
     if p.message_on_cake:
         d["message_on_cake"] = p.message_on_cake
         changed = True
@@ -539,7 +546,7 @@ def _next_step(ctx: Ctx) -> None:
         return
     if not d.get("deadline"):
         ctx.state.update(stage="collecting", asking="deadline")
-        ctx.say(t("ask_deadline", lang))
+        ctx.say(t("deadline_past" if ctx.state.pop("deadline_past", None) else "ask_deadline", lang))
         return
     _read_back(ctx)
 
