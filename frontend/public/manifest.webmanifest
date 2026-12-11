@@ -1,0 +1,10 @@
+{
+  "name": "Karobar Copilot",
+  "short_name": "Karobar",
+  "description": "Chat orders in Urdu and English become a tidy order board, with stock, udhaar and profit kept for you.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f3e9d6",
+  "theme_color": "#3b2a20",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

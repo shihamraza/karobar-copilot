@@ -10,11 +10,21 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { DEMO_NOW, dueLabel, fmtDue, hoursFromNow, hoursLeft, rs, type Channel, type Order, type OrderItem, type Payment } from "@/lib/demo-data";
 import { BOARD_STATUSES, canCancel, nextStatus, type Fulfilment, type Status } from "@/lib/orders";
+import { useQuery } from "@tanstack/react-query";
+
+import { api } from "@/lib/api";
+import { DeliveryPanel } from "@/components/delivery-panel";
+import { LangChip } from "@/components/lang-chip";
+import { OrderPrint } from "@/components/order-print";
 import { dayKey, useStore } from "@/lib/store";
+import { useCloser } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/orders")({
-  validateSearch: z.object({ q: z.string().optional() }),
+  validateSearch: z.object({
+    q: z.string().optional(), order: z.string().optional(), view: z.enum(["board", "list"]).optional(), channel: z.string().optional(),
+    payment: z.string().optional(), when: z.enum(["any", "today", "tomorrow", "week", "late"]).optional(), status: z.string().optional(), cancelled: z.boolean().optional(),
+  }),
   head: () => ({ meta: [{ title: "Order board — Karobar Copilot" }] }),
   component: OrdersPage,
 });
@@ -23,9 +33,13 @@ const TILT = ["-rotate-1", "rotate-1", "rotate-[0.4deg]", "-rotate-[1.4deg]", "r
 const CHANNEL_ICON: Record<Channel, React.ReactNode> = { whatsapp: <MessageCircle />, simulator: <MonitorSmartphone />, instagram: <Camera />, walk_in: <Footprints /> };
 const FULFIL_ICON: Record<Fulfilment, React.ReactNode> = { delivery: <Bike />, pickup: <ShoppingBag />, dine_in: <Utensils /> };
 const PAY_LABEL: Record<Payment, string> = { unpaid: "Unpaid", advance_paid: "Advance paid", paid: "Paid", cod: "COD" };
+// The backend's allowed_transitions wins when present (API mode); the local rules cover the demo store.
+const nextOf = (o: Order): Status | null => (o.allowed ? (o.allowed.find((x) => x !== "cancelled") ?? null) : nextStatus(o.status, o.fulfilment));
 const select = "h-9 rounded-md border border-input bg-card px-2.5 text-sm shadow-xs focus-visible:outline-2 focus-visible:outline-ring";
 
 function NoteFace({ order, name, tilt, lifted }: { order: Order; name: string; tilt: string; lifted?: boolean }) {
+  const { customers } = useStore();
+  const lang = customers.find((c) => c.id === order.customerId)?.lang;
   const h = hoursLeft(order.deadline);
   const active = order.status !== "delivered" && order.status !== "cancelled";
   return (
@@ -34,7 +48,7 @@ function NoteFace({ order, name, tilt, lifted }: { order: Order; name: string; t
         <p className="hand whitespace-nowrap text-[1.4rem] font-bold leading-none">{order.id}</p>
         <span className="flex items-center gap-1.5 opacity-70 [&_svg]:size-3.5" title={`${order.channel.replace("_", " ")} · ${order.fulfilment.replace("_", " ")}`}>{CHANNEL_ICON[order.channel]}{FULFIL_ICON[order.fulfilment]}</span>
       </div>
-      <p className="mt-1.5 truncate text-sm font-semibold">{name}</p>
+      <p className="mt-1.5 flex items-center gap-1.5 text-sm font-semibold"><span className="truncate">{name}</span><LangChip lang={lang} /></p>
       <p className="hand mt-0.5 line-clamp-2 text-lg leading-tight">{order.items.map((i) => `${i.qty} × ${i.name}${i.variant ? ` (${i.variant})` : ""}`).join(", ")}</p>
       <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium">
         {active && h < 0 ? <Stamp tone="primary">Late</Stamp> : active && h < 2 ? <Stamp tone="ink">Due soon</Stamp> : null}
@@ -48,7 +62,7 @@ function NoteFace({ order, name, tilt, lifted }: { order: Order; name: string; t
 function DraggableNote({ order, name, index, onOpen }: { order: Order; name: string; index: number; onOpen: () => void }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: order.id });
   const { moveOrder, biz } = useStore();
-  const next = nextStatus(order.status, order.fulfilment);
+  const next = nextOf(order);
   return (
     <li className={cn("note-drop", isDragging && "opacity-30")}>
       <div ref={setNodeRef} {...listeners} {...attributes} onClick={onOpen} onKeyDown={(e) => { if (e.key === "Enter") onOpen(); }} aria-label={`Order ${order.id} for ${name}. Press Enter for details.`} className="cursor-grab touch-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring active:cursor-grabbing">
@@ -84,13 +98,24 @@ function OrdersPage() {
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { orders, customers, moveOrder, biz } = useStore();
-  const [channel, setChannel] = useState<"all" | Channel>("all");
-  const [payment, setPayment] = useState<"all" | Payment>("all");
-  const [showCancelled, setShowCancelled] = useState(false);
-  const [view, setView] = useState<"board" | "list">("board");
-  const [statusF, setStatusF] = useState<"all" | "open" | Status>("open");
-  const [when, setWhen] = useState<"any" | "today" | "tomorrow" | "week" | "late">("any");
-  const [openId, setOpenId] = useState<string | null>(null);
+  // Filters, view and the open order live in the URL, so back closes the order and restores the filters.
+  const search = Route.useSearch();
+  const set = (patch: Record<string, string | boolean | undefined>, push = false) => void navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: !push });
+  const channel = (search.channel ?? "all") as "all" | Channel;
+  const setChannel = (v: string) => set({ channel: v === "all" ? undefined : v });
+  const payment = (search.payment ?? "all") as "all" | Payment;
+  const setPayment = (v: string) => set({ payment: v === "all" ? undefined : v });
+  const showCancelled = Boolean(search.cancelled);
+  const setShowCancelled = (v: boolean) => set({ cancelled: v || undefined });
+  const view = search.view ?? "board";
+  const setView = (v: "board" | "list") => set({ view: v === "board" ? undefined : v });
+  const statusF = (search.status ?? "open") as "all" | "open" | Status;
+  const setStatusF = (v: string) => set({ status: v === "open" ? undefined : v });
+  const when = search.when ?? "any";
+  const setWhen = (v: string) => set({ when: v === "any" ? undefined : v });
+  const openId = search.order ?? null;
+  const setOpenId = (id: string) => set({ order: id }, true);
+  const close = useCloser();
   const [dragId, setDragId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor));
 
@@ -120,7 +145,7 @@ function OrdersPage() {
       </PageHeader>
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
-        <input value={q ?? ""} onChange={(e) => void navigate({ to: ".", search: e.target.value ? { q: e.target.value } : {}, replace: true })} aria-label="Filter notes" placeholder="Filter by customer, item or number" className={cn(select, "w-full sm:w-64")} />
+        <input value={q ?? ""} onChange={(e) => set({ q: e.target.value || undefined })} aria-label="Filter notes" placeholder="Filter by customer, item or number" className={cn(select, "w-full sm:w-64")} />
         <select aria-label="Channel" value={channel} onChange={(e) => setChannel(e.target.value as "all" | Channel)} className={select}>
           <option value="all">All channels</option><option value="whatsapp">WhatsApp</option><option value="simulator">Simulator</option><option value="instagram">Instagram</option><option value="walk_in">Walk-in</option>
         </select>
@@ -153,7 +178,7 @@ function OrdersPage() {
         </DragOverlay>
       </DndContext> : null}
 
-      <Sheet open={opened !== undefined} onOpenChange={(o) => { if (!o) setOpenId(null); }}>
+      <Sheet open={opened !== undefined} onOpenChange={(o) => { if (!o) close(() => set({ order: undefined })); }}>
         <SheetContent className="w-full overflow-y-auto tex-paper p-0 sm:max-w-lg">
           {opened ? <OrderDetail order={opened} name={nameOf(opened)} key={opened.id} /> : null}
         </SheetContent>
@@ -164,9 +189,12 @@ function OrdersPage() {
 }
 
 function OrderDetail({ order, name }: { order: Order; name: string }) {
-  const { biz, customers, orders, moveOrder, setPayment, assignRider, notifyCustomer, s } = useStore();
+  const { biz, customers, orders, moveOrder, setPayment, assignRider, notifyCustomer, s, mode } = useStore();
+  // The board list has no event history; the detail endpoint does (FR-ORD-3, FR-ORD-6).
+  const detail = useQuery({ queryKey: ["order", order.id], queryFn: () => api.order(Number(order.id.split("-").pop())), enabled: mode === "api", refetchInterval: 3000 });
+  const events = mode === "api" ? (((detail.data as { events?: { from_status: Status | null; to_status: Status; actor: string; at: string }[] } | undefined)?.events ?? []).map((e) => ({ from: e.from_status, to: e.to_status, actor: e.actor, at: /Z|[+-]\d\d:?\d\d$/.test(e.at) ? e.at : `${e.at}Z` }))) : order.events;
   const customer = customers.find((c) => c.id === order.customerId);
-  const next = nextStatus(order.status, order.fulfilment);
+  const next = nextOf(order);
   const history = orders.filter((o) => o.customerId === order.customerId && o.id !== order.id);
   return (
     <div className="ledger-margin min-h-full">
@@ -224,12 +252,15 @@ function OrderDetail({ order, name }: { order: Order; name: string }) {
 
         <div className="flex flex-wrap gap-2">
           {next ? <Button onClick={() => moveOrder(order.id, next)}>Move to {statusLabel(next, biz)} <ArrowRight /></Button> : null}
-          {order.fulfilment === "delivery" && ["in_production", "ready", "out_for_delivery"].includes(order.status) ? <Button variant="outline" onClick={() => assignRider(order.id)}><Bike /> Assign rider</Button> : null}
+          {order.fulfilment === "delivery" && ["in_production", "ready", "out_for_delivery"].includes(order.status) ? <Button variant="outline" onClick={() => assignRider(order.id)}><Bike /> Own rider (WhatsApp)</Button> : null}
           {order.status !== "cancelled" ? <Button variant="outline" onClick={() => notifyCustomer(order.id)}><Bell /> Update customer</Button> : null}
           {order.status !== "delivered" && order.status !== "cancelled" ? <EditOrder order={order} /> : null}
-          {canCancel(order.status) ? <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => moveOrder(order.id, "cancelled")}><X /> Cancel order</Button> : null}
+          <OrderPrint order={order} name={name} />
+          {(order.allowed ? order.allowed.includes("cancelled") : canCancel(order.status)) ? <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => moveOrder(order.id, "cancelled")}><X /> Cancel order</Button> : null}
         </div>
         <p className="-mt-3 text-xs text-muted-foreground">Rider and customer messages are drafted in the customer's language and wait in Approvals{s.settings.autoSend ? " (routine updates auto-send is on)" : ""}.</p>
+
+        <DeliveryPanel order={order} customer={name} />
 
         <div>
           <h3 className="mb-2 font-display text-base font-semibold">Customer history</h3>
@@ -240,7 +271,8 @@ function OrderDetail({ order, name }: { order: Order; name: string }) {
         <div>
           <h3 className="mb-3 font-display text-base font-semibold">Timeline</h3>
           <ol className="space-y-3 border-l border-dashed border-kraft-deep pl-4">
-            {order.events.map((e, i) => (
+            {events.length === 0 ? <li className="text-xs text-muted-foreground">{detail.isLoading ? "Loading history…" : "No events yet"}</li> : null}
+            {events.map((e, i) => (
               <li key={i} className="relative">
                 <span className="absolute -left-[21px] top-1.5 size-2.5 rounded-full border border-kraft-deep bg-paper" />
                 <p className="font-medium">{statusLabel(e.to, biz)} <span className="font-normal text-muted-foreground">by {e.actor}</span></p>

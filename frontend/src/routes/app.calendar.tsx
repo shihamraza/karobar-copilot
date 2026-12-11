@@ -17,7 +17,7 @@ const WEEK = Array.from({ length: 7 }, (_, i) => new Date(DEMO_NOW.getTime() + (
 
 function Slip({ o, name }: { o: Order; name: string }) {
   return (
-    <Link to="/app/orders" search={{ q: o.id }} className={cn("sticky block px-2 py-1.5 text-xs hover:-translate-y-0.5", STATUS_NOTE[o.status], o.status === "cancelled" && "line-through opacity-60")}>
+    <Link to="/app/orders" search={{ order: o.id }} className={cn("sticky block px-2 py-1.5 text-xs hover:-translate-y-0.5", STATUS_NOTE[o.status], o.status === "cancelled" && "line-through opacity-60")}>
       <span className="flex justify-between gap-2 font-semibold"><span>{fmtTime(o.deadline)}</span><span className="hand text-base leading-none">{o.id}</span></span>
       <span className="block truncate">{name}</span>
       <span className="block truncate opacity-75">{o.items.map((i) => `${i.qty} ${i.name}`).join(", ")}</span>

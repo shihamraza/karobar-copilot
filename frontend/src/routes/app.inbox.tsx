@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bot, CheckCheck, FilePenLine, Hand, MonitorSmartphone, PauseCircle, PlayCircle, Send, TriangleAlert } from "lucide-react";
 import { z } from "zod";
 
+import { LangChip } from "@/components/lang-chip";
 import { EmptyNote, PageHeader, Stamp } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { fmtDue, fmtTime, rs } from "@/lib/demo-data";
@@ -72,7 +73,7 @@ function InboxPage() {
                   <button type="button" aria-current={t.customerId === activeId} onClick={() => void navigate({ to: ".", search: { c: t.customerId } })} className={cn("grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-accent", t.customerId === activeId && "bg-accent")}>
                     <span className="grid size-9 place-items-center rounded-full bg-kraft font-display text-sm font-semibold">{who?.name.split(" ").map((p) => p[0]).join("")}</span>
                     <span className="min-w-0">
-                      <span className="flex items-baseline justify-between gap-2"><span className={cn("truncate text-sm", t.unread ? "font-bold" : "font-semibold")}>{who?.name}</span><span className="shrink-0 text-[10px] text-muted-foreground">{last ? fmtTime(last.at) : ""}</span></span>
+                      <span className="flex items-baseline justify-between gap-2"><span className="flex min-w-0 items-center gap-1.5"><span className={cn("truncate text-sm", t.unread ? "font-bold" : "font-semibold")}>{who?.name}</span><LangChip lang={who?.lang} className="shrink-0" /></span><span className="shrink-0 text-[10px] text-muted-foreground">{last ? fmtTime(last.at) : ""}</span></span>
                       <span className="block truncate text-xs text-muted-foreground" dir="auto">{last ? `${last.dir === "bot" ? "Copilot: " : last.dir === "owner" ? "You: " : ""}${last.text}` : "No messages yet"}</span>
                       <span className="mt-1 flex gap-1">
                         {t.escalated ? <span className="rounded-sm bg-primary/12 px-1.5 text-[10px] font-semibold text-primary">Escalated</span> : null}
@@ -105,6 +106,7 @@ function InboxPage() {
                   <div key={m.id} className={cn("flex", m.dir === "in" ? "justify-start" : "justify-end")}>
                     <div className={cn("note-drop max-w-[85%] rounded-2xl px-4 py-2.5 text-sm shadow-xs sm:max-w-[70%]", m.dir === "in" ? "rounded-bl-sm bg-card" : m.dir === "bot" ? "rounded-br-sm bg-note-mint text-note-ink" : "rounded-br-sm bg-espresso text-espresso-foreground")}>
                       {m.dir !== "in" ? <p className="mb-0.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider opacity-70">{m.dir === "bot" ? <><Bot className="size-3" /> Copilot</> : <><Hand className="size-3" /> You</>}</p> : null}
+                      {m.mediaUrl ? <img src={m.mediaUrl} alt="Photo sent in chat" className="mb-1.5 max-h-56 rounded-lg object-cover" loading="lazy" /> : null}
                       <p dir="auto" className={cn("whitespace-pre-line", isUrdu(m.text) && "urdu text-base")}>{m.text}</p>
                       {m.meta ? (
                         <details className="mt-1.5 text-xs">
@@ -113,6 +115,7 @@ function InboxPage() {
                             <dt className="text-muted-foreground">Language</dt><dd>{m.meta.language}</dd>
                             <dt className="text-muted-foreground">Intent</dt><dd>{m.meta.intent.replaceAll("_", " ")}</dd>
                             <dt className="text-muted-foreground">Confidence</dt><dd className={cn(m.meta.confidence < 0.6 && "font-semibold text-primary")}>{Math.round(m.meta.confidence * 100)}%</dd>
+                            {m.meta.parser ? <><dt className="text-muted-foreground">Parser</dt><dd>{m.meta.parser === "bedrock" ? "Amazon Bedrock" : "Rule-based"}</dd></> : null}
                             {m.meta.extracted ? <><dt className="text-muted-foreground">Extracted</dt><dd dir="auto">{m.meta.extracted}</dd></> : null}
                           </dl>
                         </details>
@@ -163,7 +166,7 @@ function InboxPage() {
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Open order</p>
                 {openOrder ? (
-                  <Link to="/app/orders" search={{ q: openOrder.id }} className="mt-1 block rounded-md bg-note-blue/70 p-3 text-sm text-note-ink hover:-translate-y-0.5">
+                  <Link to="/app/orders" search={{ order: openOrder.id }} className="mt-1 block rounded-md bg-note-blue/70 p-3 text-sm text-note-ink hover:-translate-y-0.5">
                     <span className="hand text-xl">{openOrder.id}</span> · {openOrder.status.replaceAll("_", " ")}
                     <span className="block text-xs">{openOrder.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}</span>
                     <span className="block text-xs">Due {fmtDue(openOrder.deadline)} · {rs(openOrder.total)}</span>

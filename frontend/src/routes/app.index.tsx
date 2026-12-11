@@ -5,19 +5,20 @@ import { toast } from "sonner";
 
 import { Bars, EmptyNote, Figure, Meter, PageHeader, Paper } from "@/components/paper";
 import { Button } from "@/components/ui/button";
-import { BY_HOUR, BY_WEEKDAY, HOUR_LABELS, dueLabel, history, hoursLeft, rs } from "@/lib/demo-data";
+import { BY_HOUR, BY_WEEKDAY, DEMO_NOW, HOUR_LABELS, dueLabel, history, hoursLeft, rs } from "@/lib/demo-data";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/")({ head: () => ({ meta: [{ title: "Overview — Karobar Copilot" }] }), component: Overview });
 
+const greeting = (d: Date, tz: string) => { const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: tz }).format(d)); return h < 5 ? "night" : h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"; };
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const pct = (a: number, b: number) => Math.round(((a - b) / Math.max(b, 1)) * 100);
 
 function Overview() {
-  const { biz, business, orders, approvals, escalations, inventory, customers, s, sendSummary } = useStore();
+  const { biz, business, orders, approvals, escalations, inventory, customers, s, sendSummary, analytics, mode } = useStore();
   const [range, setRange] = useState<7 | 14 | 30>(14);
-  const hist = history(biz, 30);
+  const hist = analytics.daily.length ? analytics.daily : history(biz, 30);
   const today = hist[hist.length - 1] ?? { revenue: 0, profit: 0, orders: 0 };
   const week = hist.slice(-7);
   const prev = hist.slice(-14, -7);
@@ -41,9 +42,10 @@ function Overview() {
 
   const top = new Map<string, number>();
   for (const o of live) for (const i of o.items) top.set(i.name, (top.get(i.name) ?? 0) + i.qty * i.unitPrice);
-  const topList = [...top].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const topList: [string, number][] = analytics.top.length ? analytics.top.slice(0, 5).map((t) => [t.name, t.revenue]) : [...top].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const topMax = topList[0]?.[1] ?? 1;
-  const hours = BY_HOUR[biz];
+  const hours = analytics.byHour.some((v) => v > 0) ? analytics.byHour : BY_HOUR[biz];
+  const weekdays = analytics.byWeekday.some((v) => v > 0) ? analytics.byWeekday : BY_WEEKDAY[biz];
   const peak = hours.indexOf(Math.max(...hours));
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -56,7 +58,7 @@ function Overview() {
 
   return (
     <>
-      <PageHeader kicker="Friday, 11 December 2026" title="Good evening, Ayesha" sub={`${open.length} open orders at ${business.name} · ${rush.length} due within two hours · ${weekOrders} orders this week`}>
+      <PageHeader kicker={new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: s.settings.timezone }).format(DEMO_NOW)} title={`Good ${greeting(DEMO_NOW, s.settings.timezone)}`} sub={`${open.length} open orders at ${business.name} · ${rush.length} due within two hours · ${weekOrders} orders this week`}>
         <Button variant="outline" onClick={sendSummary}><Send /> Send summary now</Button>
         <Button asChild><Link to="/app/orders">Open order board <ArrowRight /></Link></Button>
       </PageHeader>
@@ -105,7 +107,7 @@ function Overview() {
 
         <div className="grid gap-4">
           <Paper title="Orders by hour" icon={<Flame />}>
-            <Figure label={`Peak at ${HOUR_LABELS[peak] ?? ""}`} value={`${sum(hours)}`} hint="orders on a typical day" />
+            <Figure label={`Peak at ${HOUR_LABELS[peak] ?? ""}`} value={`${sum(hours)}`} hint={mode === "api" ? "orders in the last 60 days" : "orders on a typical day"} />
             <div className="mt-3"><Bars data={hours.map((v, i) => ({ label: HOUR_LABELS[i] ?? "", value: v }))} height={84} highlight={peak} /></div>
           </Paper>
           <Paper title="Today's capacity" icon={<Clock />}>
@@ -160,13 +162,13 @@ function Overview() {
         <div className="grid content-start gap-4">
           <div className="sticky tape bg-note-yellow p-5 -rotate-1">
             <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em]"><Sparkles className="size-3.5" /> Copilot's notes this week</p>
-            <ul className="hand mt-2 space-y-1.5 text-[1.35rem] leading-snug">
+            {analytics.insight ? <p className="hand mt-2 text-[1.35rem] leading-snug">{analytics.insight}</p> : <ul className="hand mt-2 space-y-1.5 text-[1.35rem] leading-snug">
               <li>Revenue is {weekRev >= prevRev ? "up" : "down"} {Math.abs(pct(weekRev, prevRev))}% on last week.</li>
               <li>{topList[0]?.[0] ?? "Your top item"} is the best seller on the board.</li>
-              <li>{days[BY_WEEKDAY[biz].indexOf(Math.max(...BY_WEEKDAY[biz]))]} is your busiest day; peak hour is {HOUR_LABELS[peak]}.</li>
+              <li>{days[weekdays.indexOf(Math.max(...weekdays))]} is your busiest day; peak hour is {HOUR_LABELS[peak]}.</li>
               {low[0] ? <li>Restock {low[0].name.toLowerCase()} before the weekend.</li> : null}
-            </ul>
-            <p className="mt-3 text-[11px] opacity-70">Written only from the totals above. No invented figures.</p>
+            </ul>}
+            <p className="mt-3 text-[11px] opacity-70">{mode === "api" ? `Written by ${analytics.insightBy === "bedrock" ? "Amazon Bedrock" : "rules"} from computed totals only.` : "Written only from the totals above. No invented figures."}</p>
           </div>
           <Paper title="Top products" icon={<TrendingUp />}>
             <ul className="space-y-3">
@@ -179,7 +181,7 @@ function Overview() {
             </ul>
           </Paper>
           <Paper title="Busiest days">
-            <Bars data={BY_WEEKDAY[biz].map((v, i) => ({ label: days[i] ?? "", value: v }))} height={96} highlight={4} />
+            <Bars data={weekdays.map((v, i) => ({ label: days[i] ?? "", value: v }))} height={96} highlight={4} />
           </Paper>
         </div>
       </div>

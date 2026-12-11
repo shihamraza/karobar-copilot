@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Cloud, Database, KeyRound, MessageCircle, RotateCcw, Send, ShieldCheck } from "lucide-react";
 
@@ -34,7 +34,7 @@ function SettingsPage() {
   const [preview, setPreview] = useState(false);
   return (
     <>
-      <PageHeader kicker="Inside the front cover" title="Settings" sub="Business type decides which extra pages appear. Everything else works for any small business." />
+      <PageHeader kicker="Inside the front cover" title="Settings" sub="Business type decides which extra pages appear. Everything else works for any small business."><Button asChild variant="outline"><Link to="/app/setup">Setup wizard</Link></Button></PageHeader>
       <div className="grid gap-4 lg:grid-cols-2">
         <Paper title="Business type and packs" className="lg:col-span-2">
           <div className="grid gap-3 sm:grid-cols-3">

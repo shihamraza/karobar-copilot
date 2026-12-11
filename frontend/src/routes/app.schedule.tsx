@@ -117,7 +117,7 @@ function SchedulePage() {
           <Paper title="Can't be met" icon={<AlertTriangle />}>
             {atRisk.length === 0 ? <p className="text-sm text-muted-foreground">Every deadline fits the capacity you set.</p> : (
               <ul className="space-y-2 text-sm">
-                {atRisk.map((r) => <li key={r.id + r.why}><Link to="/app/orders" search={{ q: r.id }} className="hand text-xl text-primary hover:underline">{r.id}</Link> <span className="text-xs text-muted-foreground">{r.why}</span></li>)}
+                {atRisk.map((r) => <li key={r.id + r.why}><Link to="/app/orders" search={{ order: r.id }} className="hand text-xl text-primary hover:underline">{r.id}</Link> <span className="text-xs text-muted-foreground">{r.why}</span></li>)}
               </ul>
             )}
           </Paper>
@@ -147,7 +147,7 @@ function SchedulePage() {
             {selOrders.map((o) => (
               <li key={o.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-2 sm:grid-cols-[5rem_6rem_minmax(0,1fr)_auto]">
                 <span className="font-semibold tabular-nums">{fmtTime(o.deadline)}</span>
-                <Link to="/app/orders" search={{ q: o.id }} className="hand text-xl hover:text-primary">{o.id}</Link>
+                <Link to="/app/orders" search={{ order: o.id }} className="hand text-xl hover:text-primary">{o.id}</Link>
                 <span className="col-span-2 truncate sm:col-span-1">{nameOf(o.customerId)} · {o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}</span>
                 <span className={cn("rounded-sm px-2 py-0.5 text-xs font-semibold text-note-ink", STATUS_NOTE[o.status])}>{o.status.replaceAll("_", " ")}</span>
               </li>

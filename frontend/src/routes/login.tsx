@@ -5,7 +5,9 @@ import { z } from "zod";
 
 import { Logo, Stamp } from "@/components/paper";
 import { Button } from "@/components/ui/button";
-import { DEMO_PINS, login, type Role } from "@/lib/auth";
+import { api } from "@/lib/api";
+import { DEMO_PINS, login, saveSession, type Role } from "@/lib/auth";
+import { useDataSource } from "@/lib/data-source";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/login")({
@@ -20,9 +22,14 @@ function LoginPage() {
   const [role, setRole] = useState<Role>(search.role ?? "owner");
   const [pin, setPin] = useState("");
   const [error, setError] = useState(false);
+  const { mode } = useDataSource();
+  const [busy, setBusy] = useState(false);
+  const go = () => void navigate({ to: role === "owner" ? "/app" : "/staff" });
+  const fail = () => { setError(true); setPin(""); };
   const submit = (value: string) => {
-    if (login(value, role)) void navigate({ to: role === "owner" ? "/app" : "/staff" });
-    else { setError(true); setPin(""); }
+    if (mode === "mock") { if (login(value, role)) go(); else fail(); return; }
+    setBusy(true);
+    api.login(value, role).then((r) => { saveSession(role, r.token); go(); }).catch(fail).finally(() => setBusy(false));
   };
   const press = (d: string) => {
     setError(false);
@@ -52,10 +59,10 @@ function LoginPage() {
             {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => <button key={d} type="button" onClick={() => press(d)} className="h-12 rounded-md border border-border bg-paper font-display text-xl hover:bg-accent">{d}</button>)}
             <button type="button" aria-label="Delete last digit" onClick={() => setPin((p) => p.slice(0, -1))} className="grid h-12 place-items-center rounded-md border border-border bg-paper hover:bg-accent"><Delete className="size-5" /></button>
             <button type="button" onClick={() => press("0")} className="h-12 rounded-md border border-border bg-paper font-display text-xl hover:bg-accent">0</button>
-            <Button type="submit" className="h-12" disabled={pin.length !== 4}><KeyRound /> Enter</Button>
+            <Button type="submit" className="h-12" disabled={pin.length !== 4 || busy}><KeyRound /> Enter</Button>
           </div>
         </form>
-        <p id="pin-hint" className="mt-5 flex items-center gap-2 text-xs text-muted-foreground"><Stamp tone="mustard">Demo</Stamp> Owner PIN {DEMO_PINS.owner} · staff PIN {DEMO_PINS.staff}</p>
+        <p id="pin-hint" className="mt-5 flex items-center gap-2 text-xs text-muted-foreground"><Stamp tone="mustard">{mode === "api" ? "Backend" : "Demo"}</Stamp> {mode === "api" ? "PINs come from the backend .env (default owner 1234, staff 0000)" : `Owner PIN ${DEMO_PINS.owner} · staff PIN ${DEMO_PINS.staff}`}</p>
       </div>
     </main>
   );

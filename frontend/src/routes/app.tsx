@@ -1,16 +1,20 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import {
-  BarChart3, Bell, BookOpen, Bot, CalendarClock, CalendarDays, ChefHat, ChevronsUpDown, ClipboardCheck, CookingPot, Home, LayoutDashboard,
+  BarChart3, Bell, Bike, Camera, BookOpen, Bot, CalendarClock, CalendarDays, ChefHat, ChevronsUpDown, ClipboardCheck, CookingPot, Home, LayoutDashboard,
   LogOut, Menu, MessagesSquare, MonitorSmartphone, MoreHorizontal, Package, Search, Send, Settings, StickyNote, Store, Users, Wallet,
 } from "lucide-react";
 
+import { BackAndCrumbs, CommandPalette } from "@/components/navigation";
+import { Presenter } from "@/components/presenter";
 import { Logo, Stamp } from "@/components/paper";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { logout, session } from "@/lib/auth";
 import { BUSINESSES, fmtDue, type BizType } from "@/lib/demo-data";
+import { useDataSource } from "@/lib/data-source";
+import { stateOf, useDeliveries } from "@/lib/delivery";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -46,17 +50,20 @@ const BIZ_ICON: Record<BizType, ReactNode> = { general: <Store />, home_bakery: 
 type NavItem = { to: string; label: string; icon: ReactNode; badge: number; hot?: boolean };
 
 function useNav(): { group: string; items: NavItem[] }[] {
-  const { biz, approvals, escalations, threads, orders, inventory } = useStore();
+  const { biz, approvals, escalations, threads, orders, inventory, s } = useStore();
   const pending = approvals.filter((a) => a.status === "pending").length + escalations.filter((e) => e.status === "open").length;
   const unread = threads.reduce((n, t) => n + t.unread, 0);
   const open = orders.filter((o) => o.status !== "delivered" && o.status !== "cancelled").length;
   const low = inventory.filter((i) => i.qty <= i.low).length;
+  const { jobs, now } = useDeliveries();
+  const onRoad = jobs.filter((j) => !["delivered", "cancelled", "failed"].includes(stateOf(j, now).state)).length;
   const groups: { group: string; items: NavItem[] }[] = [
     { group: "Today", items: [
       { to: "/app", label: "Overview", icon: <LayoutDashboard />, badge: 0 },
       { to: "/app/simulator", label: "Chat simulator", icon: <MonitorSmartphone />, badge: 0 },
       { to: "/app/inbox", label: "Inbox", icon: <MessagesSquare />, badge: unread },
       { to: "/app/orders", label: "Order board", icon: <StickyNote />, badge: open },
+      { to: "/app/deliveries", label: "Deliveries", icon: <Bike />, badge: onRoad },
     ] },
     { group: "Plan", items: [
       { to: "/app/calendar", label: "Calendar", icon: <CalendarDays />, badge: 0 },
@@ -73,6 +80,7 @@ function useNav(): { group: string; items: NavItem[] }[] {
   const system: NavItem[] = [];
   // Pack pages appear only when that pack is switched on (FR-CAT-6).
   if (biz !== "general") system.push({ to: "/app/pack", label: biz === "home_bakery" ? "Bakery pack" : "Floor & tables", icon: biz === "restaurant" ? <CookingPot /> : <ChefHat />, badge: 0 });
+  if (biz === "restaurant" && s.settings.cctv) system.push({ to: "/app/camera", label: "Camera tables", icon: <Camera />, badge: 0 });
   system.push({ to: "/staff", label: biz === "restaurant" ? "Waiter screen" : "Counter screen", icon: <Users />, badge: 0 });
   system.push({ to: "/app/settings", label: "Settings", icon: <Settings />, badge: 0 }, { to: "/app/debug", label: "Bot decision log", icon: <Bot />, badge: 0 });
   groups.push({ group: "Pack & system", items: system });
@@ -247,7 +255,6 @@ function Shell() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
-  const [q, setQ] = useState("");
   return (
     <div className="min-h-screen tex-cream pb-16 text-foreground lg:pb-0 lg:pl-64">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2">Skip to content</a>
@@ -262,12 +269,11 @@ function Shell() {
             <SidebarBody onNavigate={() => setMenu(false)} />
           </SheetContent>
         </Sheet>
-        <form className="relative min-w-0 flex-1 sm:max-w-sm" onSubmit={(e) => { e.preventDefault(); void navigate({ to: "/app/orders", search: q ? { q } : {} }); }} role="search">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search orders" placeholder="Search orders by customer, item or number…" className="h-9 w-full rounded-full border border-border bg-card pl-9 pr-3 text-sm shadow-xs placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring" />
-        </form>
+        <BackAndCrumbs />
+        <CommandPalette />
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
-          <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground md:inline-flex" title="AWS and WhatsApp calls are replaced by local stand-ins"><span className="size-1.5 rounded-full bg-sage" /> Mock mode · offline</span>
+          <Presenter />
+          <SourcePill />
           <span className="rounded-sm border-[1.5px] border-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-primary" title="Everything shown is made-up demo data">Demo data</span>
           <Notifications />
           <DropdownMenu>
@@ -282,12 +288,31 @@ function Shell() {
           </DropdownMenu>
         </div>
       </header>
+      <OfflineBanner />
       <main id="main" className="mx-auto max-w-[1500px] overflow-x-clip px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div key={pathname} className="page-turn">
           <Outlet />
         </div>
       </main>
       <MobileTabs />
+    </div>
+  );
+}
+
+function SourcePill() {
+  const { mode, health } = useDataSource();
+  const label = mode === "api" ? `Live backend · ${health?.aws_mock ? "AWS mock" : "AWS live"}${health?.whatsapp_enabled ? " · WhatsApp on" : ""}` : "Demo data · in browser";
+  return <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground md:inline-flex" title={mode === "api" ? "Screens read the FastAPI backend every 2 seconds" : "No backend: everything runs in this browser tab"}><span className={cn("size-1.5 rounded-full", mode === "api" ? "bg-sage" : "bg-mustard")} /> {label}</span>;
+}
+
+function OfflineBanner() {
+  const { fallback, retry } = useDataSource();
+  if (!fallback) return null;
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 border-b border-mustard bg-note-yellow px-4 py-2 text-sm text-note-ink sm:px-6">
+      <span className="font-semibold">Backend offline: showing demo data.</span>
+      <span className="text-xs">Start it with <code>dev.ps1 dev</code> / <code>make dev</code>, then retry. Changes here stay in this tab.</span>
+      <button type="button" onClick={retry} className="ml-auto rounded-md border border-note-ink/30 px-2 py-0.5 text-xs font-semibold hover:bg-paper/50">Retry</button>
     </div>
   );
 }

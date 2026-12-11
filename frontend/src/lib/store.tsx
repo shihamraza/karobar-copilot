@@ -11,7 +11,13 @@ import {
   type Message, type Order, type OrderItem, type Payment, type Product, type TableState, type Thread,
 } from "./demo-data";
 import { canTransition, holdsStock, type Fulfilment, type Status } from "./orders";
+import { BY_HOUR, BY_WEEKDAY, history } from "./demo-data";
 
+export type Analytics = {
+  daily: { label: string; date: string; revenue: number; profit: number; orders: number }[];
+  byHour: number[]; byWeekday: number[]; top: { name: string; qty: number; revenue: number }[];
+  insight: string | null; insightBy: string; aov: number | null; newCustomers: number; repeatCustomers: number; hasDemo: boolean;
+};
 export type StockReason = "order" | "restock" | "waste" | "correction";
 export type StockLog = { id: string; itemId: string; change: number; reason: StockReason; orderId: string | null; at: string; note?: string };
 export type Outbox = { id: string; channel: "whatsapp"; to: string; kind: "owner_ping" | "summary" | "customer" | "rider"; text: string; at: string };
@@ -33,6 +39,7 @@ type State = {
 export type NewOrder = {
   customerId: string; items: OrderItem[]; fulfilment: Fulfilment; address: string | null; deadline: string;
   payment: Payment; channel: Channel; status: Status; actor: "bot" | "owner"; pack: Record<string, string>; note: string | null;
+  customerName?: string;
 };
 export type OrderPatch = Partial<Pick<Order, "deadline" | "address" | "note" | "fulfilment" | "pack" | "items">>;
 
@@ -178,7 +185,7 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
     const cust = (id: string) => customerName(st, id);
     for (const e of st.escalations.filter((x) => x.biz === st.biz && x.status === "open")) out.push({ id: `esc:${e.id}`, kind: "escalation", title: `${cust(e.customerId)} needs you: ${e.reason.replaceAll("_", " ")}`, body: `“${e.summary}”`, to: "/app/inbox", search: { c: e.customerId } });
     for (const a of st.approvals.filter((x) => x.biz === st.biz && x.status === "pending")) out.push({ id: `appr:${a.id}`, kind: "approval", title: `Draft to approve: ${a.title}`, body: a.body, to: "/app/approvals" });
-    for (const o of st.orders.filter((x) => x.biz === st.biz && ["new", "confirmed", "in_production"].includes(x.status) && hoursLeft(x.deadline) < 2)) out.push({ id: `due:${o.id}`, kind: "due_soon", title: `${o.id} due ${hoursLeft(o.deadline) < 0 ? "and late" : "soon"}, not ready`, body: `${cust(o.customerId)} · ${o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}`, to: "/app/orders", search: { q: o.id } });
+    for (const o of st.orders.filter((x) => x.biz === st.biz && ["new", "confirmed", "in_production"].includes(x.status) && hoursLeft(x.deadline) < 2)) out.push({ id: `due:${o.id}`, kind: "due_soon", title: `${o.id} due ${hoursLeft(o.deadline) < 0 ? "and late" : "soon"}, not ready`, body: `${cust(o.customerId)} · ${o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}`, to: "/app/orders", search: { order: o.id } });
     for (const i of st.inventory.filter((x) => x.biz === st.biz && x.qty <= x.low)) out.push({ id: `low:${i.id}:${i.qty}`, kind: "low_stock", title: `${i.name} is low`, body: `${i.qty} ${i.unit} left · reorder ${i.reorder} ${i.unit}`, to: "/app/inventory" });
     const cap = st.settings.capacity[st.biz];
     const load = dayLoad(st.orders, st.biz, now());
@@ -188,7 +195,11 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
   };
 
   const list = notices(s);
+  const hist = history(s.biz, 30);
+  const analytics: Analytics = { daily: hist, byHour: BY_HOUR[s.biz], byWeekday: BY_WEEKDAY[s.biz], top: [], insight: null, insightBy: "rules", aov: null, newCustomers: 0, repeatCustomers: 0, hasDemo: true };
   const store = {
+    mode: "mock" as "mock" | "api",
+    analytics,
     s,
     biz: s.biz,
     business: BUSINESSES[s.biz],
@@ -251,8 +262,9 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
     // POST /api/orders/{id}/payment
     setPayment(id: string, payment: Payment, amountPaid?: number) {
       const st = get();
+      const before = st.orders.find((o) => o.id === id);
       commit({ ...st, orders: st.orders.map((o) => (o.id === id ? { ...o, payment, amountPaid: amountPaid ?? (payment === "paid" ? o.total : payment === "advance_paid" ? Math.round(o.total / 2) : 0) } : o)) });
-      toast.success(`Payment for ${id} marked ${payment.replace("_", " ")}`);
+      toast.success(`Payment for ${id} marked ${payment.replace("_", " ")}`, before ? { action: { label: "Undo", onClick: () => store.setPayment(id, before.payment, before.amountPaid) }, duration: 5000 } : undefined);
     },
     // POST /api/orders/{id}/assign-rider
     assignRider(id: string) {
@@ -408,7 +420,7 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
         stockLog: [{ id: `s-${st.seq}`, itemId, change, reason, orderId: null, at: now(), note }, ...st.stockLog],
       };
       commit(withLowPings(st, next));
-      toast.success(`${item.name}: ${change > 0 ? "+" : ""}${change} ${item.unit}`, { description: `Logged as ${reason}` });
+      toast.success(`${item.name}: ${change > 0 ? "+" : ""}${change} ${item.unit}`, { description: `Logged as ${reason}`, duration: 5000, action: { label: "Undo", onClick: () => store.adjustStock(itemId, -change, "correction", "Undo") } });
     },
     restock(itemId: string) {
       const item = get().inventory.find((i) => i.id === itemId);
@@ -497,8 +509,10 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
   return store;
 }
 
-type Store = ReturnType<typeof makeStore>;
-const Ctx = createContext<Store | null>(null);
+export type Store = ReturnType<typeof makeStore>;
+export type StoreState = State;
+export const StoreCtx = createContext<Store | null>(null);
+const Ctx = StoreCtx;
 
 // Keep the demo session across page refreshes (cleared by "Reset demo data" or closing the tab).
 const SAVE_KEY = "kc-demo-state-v2";

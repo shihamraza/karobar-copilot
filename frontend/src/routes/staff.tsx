@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { BellRing, ChefHat, ClipboardList, Clock, LayoutGrid, LogOut, Minus, Plus, Send, Timer, Trophy, UserRound, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, BellRing, ChefHat, ClipboardList, Clock, LayoutGrid, LogOut, Minus, Plus, Send, Timer, Trophy, UserRound, UtensilsCrossed } from "lucide-react";
 import { z } from "zod";
 
 import { EmptyNote, Logo, Meter, Stamp } from "@/components/paper";
@@ -12,6 +12,18 @@ import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 type Tab = "floor" | "order" | "ready" | "shift";
+
+// Staff screen labels in English or Roman Urdu (FR-CAT-3 language preferences), remembered per device.
+const RU: Record<string, string> = {
+  "Floor": "Hall", "Take order": "Order likhein", "New sale": "Nayi sale", "Ready to serve": "Tayyar khana", "Ready for pickup": "Pickup ke liye tayyar", "My shift": "Meri shift",
+  "Call owner": "Malik ko bulayein", "I'm on it": "Main aa raha hoon", "Seat guests": "Mehman bithayein", "Clear": "Khali karein", "Add items": "Aur likhein",
+  "Send to kitchen": "Kitchen bhejein", "Add to order": "Order mein dalein", "Save sale": "Sale save karein", "Served": "Serve ho gaya", "Handed over": "De diya",
+  "Waiting for a waiter": "Waiter ka intezar", "Ready for guests": "Khali hai", "Free": "Khali", "Start": "Shuru", "Mark ready": "Tayyar hai",
+  "In the kitchen": "Kitchen mein", "Being prepared": "Ban raha hai", "Tables I attended": "Meri tables", "Waiting too long · owner pinged": "Bohat dair · malik ko bataya",
+};
+let staffLang: "en" | "ru" = (() => { try { return (window.localStorage.getItem("kc-staff-lang") as "en" | "ru") ?? "en"; } catch { return "en"; } })();
+const t = (en: string) => (staffLang === "ru" ? RU[en] ?? en : en);
+function tr(en: string) { return t(en); } // used where `t` is a table variable
 
 export const Route = createFileRoute("/staff")({
   validateSearch: z.object({ tab: z.enum(["floor", "order", "ready", "shift"]).optional(), table: z.number().optional() }),
@@ -33,21 +45,25 @@ function StaffScreen() {
   const tab: Tab = search.tab ?? (restaurant ? "floor" : "order");
   const go = (t: Tab, table?: number) => void navigate({ to: "/staff", search: { tab: t, ...(table ? { table } : {}) } });
   const now = useNow();
+  const [, setLangTick] = useState(0);
+  const toggleLang = () => { staffLang = staffLang === "en" ? "ru" : "en"; try { window.localStorage.setItem("kc-staff-lang", staffLang); } catch { /* ignore */ } setLangTick((x) => x + 1); };
   useLateTablePings(restaurant ? s.tables : [], s.settings.attendThresholdMin, now, pingOwner);
 
   if (!name) return <PickName restaurant={restaurant} onPick={(n) => { setStaffName(n); setName(n); }} />;
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
-    ...(restaurant ? [{ id: "floor" as const, label: "Floor", icon: <LayoutGrid /> }] : []),
-    { id: "order", label: restaurant ? "Take order" : "New sale", icon: <ClipboardList /> },
-    { id: "ready", label: restaurant ? "Ready to serve" : "Ready for pickup", icon: <ChefHat /> },
-    { id: "shift", label: "My shift", icon: <Trophy /> },
+    ...(restaurant ? [{ id: "floor" as const, label: t("Floor"), icon: <LayoutGrid /> }] : []),
+    { id: "order", label: t(restaurant ? "Take order" : "New sale"), icon: <ClipboardList /> },
+    { id: "ready", label: t(restaurant ? "Ready to serve" : "Ready for pickup"), icon: <ChefHat /> },
+    { id: "shift", label: t("My shift"), icon: <Trophy /> },
   ];
 
   return (
     <div className="tex-cream min-h-screen pb-20 text-foreground md:pb-0">
       <header className="tex-espresso dark [position:sticky] top-0 z-20 flex flex-wrap items-center gap-3 px-4 py-3 text-foreground sm:px-6">
-        <Logo className="size-9" />
+        {tab !== (restaurant ? "floor" : "order") ? (
+          <button type="button" aria-label="Back" onClick={() => ((window.history.state as { __TSR_index?: number } | null)?.__TSR_index ? window.history.back() : go(restaurant ? "floor" : "order"))} className="grid size-10 shrink-0 place-items-center rounded-full border border-border hover:bg-accent"><ArrowLeft className="size-5" /></button>
+        ) : <Logo className="size-9" />}
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-lg font-semibold leading-tight">{business.name}</p>
           <p className="truncate text-xs text-muted-foreground">{restaurant ? "Waiter screen" : "Counter screen"} · staff PIN · <span className="font-semibold text-mustard">demo data</span></p>
@@ -55,7 +71,8 @@ function StaffScreen() {
         <button type="button" onClick={() => { setStaffName(""); setName(""); }} className="flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm hover:bg-accent" aria-label={`Signed in as ${name}. Switch person`}>
           <UserRound className="size-4" /> <span className="max-w-20 truncate">{name}</span>
         </button>
-        <Button size="sm" variant="outline" onClick={() => pingOwner(`${name} is asking for the owner at the ${restaurant ? "floor" : "counter"}.`)}><BellRing /> <span className="hidden sm:inline">Call owner</span></Button>
+        <Button size="sm" variant="ghost" onClick={toggleLang} aria-label="Switch labels between English and Roman Urdu">{staffLang === "en" ? "Roman Urdu" : "English"}</Button>
+        <Button size="sm" variant="outline" onClick={() => pingOwner(`${name} is asking for the owner at the ${restaurant ? "floor" : "counter"}.`)}><BellRing /> <span className="hidden sm:inline">{t("Call owner")}</span></Button>
         {who?.role === "owner" ? <Button asChild size="sm" variant="ghost"><Link to="/app">Back to ledger</Link></Button> : null}
         <Button size="icon" variant="ghost" aria-label="Lock screen" onClick={() => { logout(); void navigate({ to: "/login", search: { role: "staff" } }); }}><LogOut /></Button>
       </header>
@@ -108,7 +125,7 @@ function ShiftStrip({ name, restaurant, now, onGo }: { name: string; restaurant:
   const mine = s.attendLog.filter((l) => l.waiter === name);
   const cells = [
     ...(restaurant ? [{ label: "Waiting for a waiter", value: String(waiting.length), hot: late.length > 0, sub: late.length ? `${late.length} over ${s.settings.attendThresholdMin} min` : "all within time", tab: "floor" as Tab }] : []),
-    { label: restaurant ? "Ready to serve" : "Ready for pickup", value: String(ready.length), hot: ready.length > 0, sub: ready.length ? "tap to hand over" : "nothing waiting", tab: "ready" as Tab },
+    { label: t(restaurant ? "Ready to serve" : "Ready for pickup"), value: String(ready.length), hot: ready.length > 0, sub: ready.length ? "tap to hand over" : "nothing waiting", tab: "ready" as Tab },
     ...(restaurant ? [{ label: "Tables I attended", value: String(mine.length), hot: false, sub: mine.length ? `avg ${mmss(mine.reduce((a, l) => a + l.secs, 0) / mine.length)}` : "this shift", tab: "shift" as Tab }] : [{ label: "Open orders", value: String(orders.filter((o) => !["delivered", "cancelled"].includes(o.status)).length), hot: false, sub: "open on the board", tab: "ready" as Tab }]),
   ];
   return (
@@ -146,17 +163,17 @@ function Floor({ name, now, onTakeOrder }: { name: string; now: number; onTakeOr
                 <span className="text-xs font-semibold opacity-70">{t.seats} seats</span>
               </div>
               <p className={cn("mt-2 font-display text-3xl font-semibold tabular-nums", late && "text-primary")}>
-                {t.seatedAt === null ? "Free" : waiting ? mmss(secs!) : t.attendedBy}
+                {t.seatedAt === null ? tr("Free") : waiting ? mmss(secs!) : t.attendedBy}
               </p>
               <p className="min-h-5 text-xs opacity-80">
-                {t.seatedAt === null ? "Ready for guests" : late ? "Waiting too long · owner pinged" : waiting ? "Waiting for a waiter" : `${t.attendedBy === name ? "Your table" : "Attended"} · in ${mmss(t.attendedAfterSecs ?? 0)}`}
+                {t.seatedAt === null ? tr("Ready for guests") : late ? tr("Waiting too long · owner pinged") : waiting ? tr("Waiting for a waiter") : `${t.attendedBy === name ? "Your table" : "Attended"} · in ${mmss(t.attendedAfterSecs ?? 0)}`}
               </p>
               {order ? <p className="mt-1 text-xs font-semibold"><span className="hand text-base">{order.id}</span> · {order.status === "ready" ? "food ready" : order.status === "in_production" ? "in kitchen" : order.status.replaceAll("_", " ")}</p> : null}
               <div className="mt-auto flex flex-wrap gap-1.5 pt-3">
-                {t.seatedAt === null ? <Button size="sm" variant="outline" className="h-11 flex-1" onClick={() => seatTable(t.id)}>Seat guests</Button> : null}
-                {waiting ? <Button size="sm" className="h-11 flex-1" onClick={() => attendTable(t.id, name)}><Timer /> I'm on it</Button> : null}
-                {t.seatedAt !== null && !waiting ? <Button size="sm" className="h-11 flex-1" onClick={() => onTakeOrder(t.id)}><ClipboardList /> {order ? "Add items" : "Take order"}</Button> : null}
-                {t.seatedAt !== null ? <Button size="sm" variant="ghost" className="h-11" onClick={() => clearTable(t.id)}>Clear</Button> : null}
+                {t.seatedAt === null ? <Button size="sm" variant="outline" className="h-11 flex-1" onClick={() => seatTable(t.id)}>{tr("Seat guests")}</Button> : null}
+                {waiting ? <Button size="sm" className="h-11 flex-1" onClick={() => attendTable(t.id, name)}><Timer /> {tr("I'm on it")}</Button> : null}
+                {t.seatedAt !== null && !waiting ? <Button size="sm" className="h-11 flex-1" onClick={() => onTakeOrder(t.id)}><ClipboardList /> {tr(order ? "Add items" : "Take order")}</Button> : null}
+                {t.seatedAt !== null ? <Button size="sm" variant="ghost" className="h-11" onClick={() => clearTable(t.id)}>{tr("Clear")}</Button> : null}
               </div>
             </article>
           );
@@ -167,7 +184,7 @@ function Floor({ name, now, onTakeOrder }: { name: string; now: number; onTakeOr
 }
 
 function TakeOrder({ name, restaurant, table, onSent }: { name: string; restaurant: boolean; table: number | undefined; onSent: () => void }) {
-  const { products, s, customers, addCustomer, addOrder, editOrder, orders } = useStore();
+  const { products, s, customers, addCustomer, addOrder, editOrder, orders, mode } = useStore();
   const [tableNo, setTableNo] = useState<number>(table ?? s.tables.find((t) => t.seatedAt !== null)?.id ?? 1);
   const [cat, setCat] = useState("All");
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -197,11 +214,12 @@ function TakeOrder({ name, restaurant, table, onSent }: { name: string; restaura
       editOrder(existing.id, { items: merged, note: [existing.note, note.trim()].filter(Boolean).join("; ") || null });
     } else {
       const label = restaurant ? `Table ${tableNo} guests` : guest.trim() || "Walk-in customer";
-      const cid = customers.find((c) => c.name === label && c.channel === "walk_in")?.id ?? addCustomer(label, "walk_in");
+      // API mode: the backend matches or creates one walk-in customer by name; demo store keeps its own list.
+      const cid = mode === "api" ? "" : customers.find((c) => c.name === label && c.channel === "walk_in")?.id ?? String(addCustomer(label, "walk_in"));
       addOrder({
         customerId: cid, items: lines, fulfilment: restaurant ? "dine_in" : "pickup", address: null,
         deadline: hoursFromNow(restaurant ? 0.5 : when === "now" ? 0.25 : when === "1h" ? 1 : 3), payment: "unpaid", channel: "walk_in",
-        status: "confirmed", actor: "owner", pack: restaurant ? { Table: String(tableNo), Waiter: name } : { "Taken by": name }, note: note.trim() || null,
+        status: "confirmed", actor: "owner", pack: restaurant ? { Table: String(tableNo), Waiter: name } : { "Taken by": name }, note: note.trim() || null, customerName: label,
       });
     }
     setCart({}); setNote(""); setGuest("");
@@ -266,7 +284,7 @@ function TakeOrder({ name, restaurant, table, onSent }: { name: string; restaura
         )}
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} aria-label="Kitchen note" placeholder="Kitchen note: less spicy, no onion…" className="mt-3 h-11 w-full rounded-md border border-dashed border-border bg-transparent px-3 text-sm" />
         <p className="mt-4 flex justify-between font-display text-xl font-semibold"><span>Total</span><span className="tabular-nums">{rs(total)}</span></p>
-        <Button size="lg" className="mt-3 h-12 w-full text-base" disabled={!lines.length} onClick={send}><Send /> {restaurant ? (existing ? "Add to order" : "Send to kitchen") : "Save sale"}</Button>
+        <Button size="lg" className="mt-3 h-12 w-full text-base" disabled={!lines.length} onClick={send}><Send /> {t(restaurant ? (existing ? "Add to order" : "Send to kitchen") : "Save sale")}</Button>
         <p className="mt-2 text-xs text-muted-foreground">Lands on the owner's order board as confirmed; stock is deducted.</p>
       </aside>
     </div>
@@ -293,7 +311,7 @@ function Ready({ restaurant, now }: { restaurant: boolean; now: number }) {
                 {o.note ? <p className="mt-1 text-xs font-semibold">Note: {o.note}</p> : null}
                 <div className="mt-3 flex items-center justify-between gap-2">
                   <span className="text-xs">{o.pack["Waiter"] ? `Waiter ${o.pack["Waiter"]} · ` : ""}{rs(o.total)} · {o.payment === "paid" ? "paid" : "collect payment"}</span>
-                  <Button className="h-11" onClick={() => moveOrder(o.id, "delivered")}>{restaurant ? "Served" : "Handed over"}</Button>
+                  <Button className="h-11" onClick={() => moveOrder(o.id, "delivered")}>{t(restaurant ? "Served" : "Handed over")}</Button>
                 </div>
               </li>
             ))}
@@ -308,7 +326,7 @@ function Ready({ restaurant, now }: { restaurant: boolean; now: number }) {
               <li key={o.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <span className="min-w-0 flex-1"><span className="block font-semibold">{label(o)} · <span className="hand text-lg">{o.id}</span></span><span className="block truncate text-xs text-muted-foreground">{o.items.map((i) => `${i.qty} × ${i.name}`).join(", ")}</span></span>
                 <span className="text-xs tabular-nums text-muted-foreground">{fmtTime(o.deadline)} · {dueLabel(o.deadline)}</span>
-                <Button size="sm" variant="outline" className="h-10" onClick={() => moveOrder(o.id, o.status === "confirmed" ? "in_production" : "ready")}>{o.status === "confirmed" ? "Start" : "Mark ready"}</Button>
+                <Button size="sm" variant="outline" className="h-10" onClick={() => moveOrder(o.id, o.status === "confirmed" ? "in_production" : "ready")}>{t(o.status === "confirmed" ? "Start" : "Mark ready")}</Button>
               </li>
             ))}
           </ul>

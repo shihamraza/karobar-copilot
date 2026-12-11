@@ -5,6 +5,7 @@
 import { session } from "./auth";
 
 export const API_URL = (import.meta.env["VITE_API_URL"] as string | undefined) ?? "http://localhost:8000";
+export const health = () => fetch(`${API_URL}/api/health`, { signal: AbortSignal.timeout(2500) }).then((r) => (r.ok ? (r.json() as Promise<{ aws_mock: boolean; whatsapp_enabled: boolean; bedrock_available: boolean; business_type: string }>) : Promise.reject(new Error(String(r.status)))));
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -38,7 +39,7 @@ export const api = {
   decisions: () => get<unknown[]>("/api/debug/decisions"),
   // Simulator (main demo screen)
   simulatorCustomers: () => get<unknown[]>("/api/simulator/customers"),
-  simulatorSend: (b: { customer_id?: number; phone_or_handle?: string; name?: string; text: string }) => post<{ replies: { text: string; quick_replies?: string[] }[] }>("/api/simulator/send", b),
+  simulatorSend: (b: { customer_id?: number; phone_or_handle?: string; name?: string; text: string }) => post<{ customer_id: number; conversation_id: number; replies: { text: string; quick_replies?: string[] }[] }>("/api/simulator/send", b),
   simulatorVoice: (customerId: number, transcriptHint: string) => post(`/api/simulator/voice${qs({ customer_id: customerId, transcript_hint: transcriptHint })}`),
   // Inbox
   conversations: () => get<unknown[]>("/api/conversations"),
@@ -49,6 +50,7 @@ export const api = {
   resetConversation: (id: number) => post(`/api/conversations/${id}/reset-state`),
   // Orders
   orders: (f: { include_closed?: boolean; date_from?: string; date_to?: string } = {}) => get<unknown[]>(`/api/orders${qs(f)}`),
+  ordersQuery: (query: string) => get<unknown[]>(`/api/orders?${query}`),
   order: (id: number) => get<unknown>(`/api/orders/${id}`),
   createOrder: (b: unknown) => post("/api/orders", b),
   updateOrder: (id: number, b: unknown) => patch(`/api/orders/${id}`, b),
@@ -57,10 +59,10 @@ export const api = {
   assignRider: (id: number) => post(`/api/orders/${id}/assign-rider`),
   notifyCustomer: (id: number) => post(`/api/orders/${id}/notify-customer`),
   // Approvals, escalations, notifications
-  approvals: (status = "pending") => get<unknown[]>(`/api/approvals${qs({ status })}`),
+  approvals: (status = "pending") => get<unknown[]>(`/api/approvals?status=${encodeURIComponent(status)}`), // "" = every status
   approve: (id: number, b: { edited_text?: string; note?: string } = {}) => post(`/api/approvals/${id}/approve`, b),
   reject: (id: number, note?: string) => post(`/api/approvals/${id}/reject`, { note }),
-  escalations: (status = "open") => get<unknown[]>(`/api/escalations${qs({ status })}`),
+  escalations: (status = "open") => get<unknown[]>(`/api/escalations?status=${encodeURIComponent(status)}`),
   resolveEscalation: (id: number) => post(`/api/escalations/${id}/resolve`),
   notifications: () => get<unknown[]>("/api/notifications"),
   readNotification: (id: number) => post(`/api/notifications/${id}/read`),
@@ -68,6 +70,7 @@ export const api = {
   ownerMessages: () => get<unknown[]>("/api/owner-messages"),
   // Customers, catalog, inventory
   customers: (f: { q?: string; owes?: boolean } = {}) => get<unknown[]>(`/api/customers${qs(f)}`),
+  createCustomer: (b: { name: string; phone_or_handle: string; channel?: string; language_preference?: string; preferred_script?: string }) => post<{ id: number }>("/api/customers", b),
   customer: (id: number) => get<unknown>(`/api/customers/${id}`),
   updateCustomer: (id: number, b: unknown) => patch(`/api/customers/${id}`, b),
   products: () => get<unknown[]>("/api/products"),
