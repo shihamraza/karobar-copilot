@@ -2,6 +2,8 @@
 
 AI operations assistant for Pakistani small businesses. Customers order over chat (WhatsApp or the built-in simulator) in **English, Urdu script or Roman Urdu**. The bot turns their messages into structured orders that the customer confirms before they are saved. The owner gets an order board, an approval queue for risky actions, inventory, finance and alerts only when a human is needed.
 
+> **Team progress:** see [`docs/STATUS.md`](docs/STATUS.md) for what's done, what's left, and who is blocked on whom.
+
 > **All data in this project is synthetic demo data** (fake names, `+920000000…` numbers), flagged `is_demo` and labelled in the UI.
 
 ## Quick start (mock mode, no AWS or WhatsApp needed)
