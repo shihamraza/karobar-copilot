@@ -15,7 +15,7 @@ from app.services.common import audit, get_business
 from app.services.messaging import send_to_customer
 from app.services.notifications import notify, send_to_owner_channel
 
-RISKY_TYPES = {"customer_message", "status_update", "rider_assignment", "discount", "refund", "cancellation", "spend"}
+RISKY_TYPES = {"customer_message", "status_update", "rider_assignment", "discount", "refund", "cancellation", "spend", "payment_verification"}
 
 
 class ApprovalError(ValueError):
@@ -60,6 +60,18 @@ def _execute(db: Session, a: Approval) -> dict:
         to = p.get("to") or biz.rider_contact
         entry = send_to_owner_channel(db, to, p["text"], kind="rider")
         return {"ok": entry.status != "failed", "owner_message_id": entry.id, "delivery_status": entry.status}
+    if a.type == "payment_verification" and a.order_id:
+        # Owner checked their wallet/bank app and approved: record the payment, thank the customer.
+        order = db.get(Order, a.order_id)
+        if order is None:
+            return {"ok": False, "error": "order not found"}
+        order_svc.apply_payment(db, order, p.get("payment_status", "advance_paid"), p.get("amount_paid_paisa"))
+        order_svc.recompute_customer_balance(db, order.customer_id)
+        conv = db.get(Conversation, p.get("conversation_id")) if p.get("conversation_id") else None
+        if conv is None:
+            return {"ok": True, "note": "payment recorded; no conversation to thank"}
+        msg = send_to_customer(db, conv, p["text"], sender="owner")
+        return {"ok": msg.delivery_status != "failed", "message_id": msg.id, "delivery_status": msg.delivery_status}
     if a.type == "spend":
         # FR-INV-7: the system never purchases. Approval only records the owner's decision.
         return {"ok": True, "note": "recorded; no automatic purchase"}

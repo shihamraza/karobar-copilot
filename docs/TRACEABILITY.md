@@ -104,6 +104,7 @@ _Last updated: Phase 1–2 (Person A), 11 Dec 2026._
 | ID | Pri | Status | Where |
 |---|---|---|---|
 | FR-FIN-1, FR-FIN-2 | S | done | `services/analytics.py::finance`, `GET /api/finance` |
+| FR-PAY-1 (added) | S | done | Payment screenshot → `services/payments.py` checks → `payment_verification` approval → `apply_payment` on approve; `tests/test_payments.py` |
 | FR-FIN-3, FR-FIN-4 | S | done | `services/analytics.py::debtors`, `GET /api/finance/debtors` + customer balances |
 | FR-FIN-5 | C | done | `services/analytics.py::product_profit`, `GET /api/finance/products` |
 | FR-FIN-6 | S | done (by design) | no tax/wages/rent fields |
