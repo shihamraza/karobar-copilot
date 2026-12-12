@@ -16,7 +16,9 @@ export default defineConfig({
     launchOptions: executablePath ? { executablePath } : {},
   },
   projects: [
-    { name: "desktop", testIgnore: /mobile\.spec/, use: { ...devices["Desktop Chrome"], launchOptions: executablePath ? { executablePath } : {} } },
+    { name: "desktop", testIgnore: /(mobile|cctv)\.spec/, use: { ...devices["Desktop Chrome"], launchOptions: executablePath ? { executablePath } : {} } },
+    // Live camera (CCTV module): Chromium's fake camera, auto-accepted; detection is the scripted ?detector=fake.
+    { name: "camera", testMatch: /cctv\.spec/, use: { ...devices["Desktop Chrome"], permissions: ["camera"], launchOptions: { ...(executablePath ? { executablePath } : {}), args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] } } },
     { name: "phone", testMatch: /mobile\.spec/, use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, launchOptions: executablePath ? { executablePath } : {} } },
   ],
   webServer: {
