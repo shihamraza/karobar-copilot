@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db import utcnow
-from app.models import Conversation, Customer, Escalation, Message, Order
+from app.models import Approval, Conversation, Customer, Escalation, Message, Order
 
 # preset -> (item phrase per script, product name)
 ITEMS = {
@@ -86,3 +86,27 @@ def generate(db: Session, preset: str) -> int:
         made += 1
     db.flush()
     return made
+
+
+def seed_pending_approval(db: Session, preset: str) -> int:
+    """One drafted proactive message waiting in the Approvals queue (AC-4, FR-APP-*), so the
+    'nothing risky leaves without your signature' flow has something to approve/reject on first
+    load instead of an empty tray. Static (the bot is not run), flagged is_demo."""
+    cust = db.scalar(select(Customer).where(Customer.phone_or_handle == "+920000000102"))  # Bilal, English
+    if cust is None:
+        return 0
+    conv = db.scalar(select(Conversation).where(Conversation.customer_id == cust.id).order_by(Conversation.id.desc()))
+    if conv is None:
+        return 0
+    text = ("Hi Bilal! We have fresh stock for tomorrow — want me to put your usual on the board? "
+            "Just say the word and I'll confirm it. 🙂")
+    db.add(Approval(
+        type="customer_message",
+        title=f"Proactive message to {cust.name}",
+        drafted_payload={"channel": cust.channel, "to": cust.phone_or_handle,
+                         "customer_id": cust.id, "conversation_id": conv.id, "text": text},
+        context={"reason": "proactive_followup", "note": "Customer said they'd order tomorrow."},
+        status="pending", business_id=cust.business_id, is_demo=True,
+    ))
+    db.flush()
+    return 1

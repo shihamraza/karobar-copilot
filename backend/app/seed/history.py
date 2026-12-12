@@ -142,6 +142,7 @@ def generate(db: Session, preset: str, days: int = 60) -> dict:
     cust_weights = [max(1, len(customers) - i) for i in range(len(customers))]
 
     today = datetime.now(zone).date()
+    now_utc = to_utc_naive(datetime.now(zone), biz)  # anchor the live board to the real clock
     festival = {today - timedelta(days=days * 2 // 5 + k) for k in range(3)}  # a 3-day Eid rush
 
     deliverable = biz.type != "restaurant"
@@ -162,6 +163,13 @@ def generate(db: Session, preset: str, days: int = 60) -> dict:
             deadline_utc = to_utc_naive(deadline_local, biz)
 
             status = _status_for(days_ago, rng)
+            # An order still on the board (not delivered/cancelled) must look UPCOMING whenever the
+            # demo is run, not stuck in the seed day's past (which shows as LATE). Re-anchor open
+            # orders around "now": created a little before, deadline a little after.
+            open_status = status not in ("delivered", "cancelled")
+            if open_status:
+                created_utc = now_utc - timedelta(minutes=rng.randint(30, 6 * 60))
+                deadline_utc = now_utc + timedelta(minutes=rng.randint(20, 8 * 60))
             if biz.type == "restaurant":
                 fulfilment = rng.choices(["dine_in", "delivery", "pickup"], weights=[5, 2, 2], k=1)[0]
             else:
@@ -193,8 +201,11 @@ def generate(db: Session, preset: str, days: int = 60) -> dict:
             order.payment_status, order.amount_paid_paisa = pay_status, paid
 
             # status + hand-written event timeline (no change_status: see module docstring)
+            # Reached statuses are spread created -> now for open orders (so no event sits in the
+            # future), and created -> deadline for finished ones.
             path = _event_path(status, fulfilment)
-            span = max((deadline_utc - created_utc).total_seconds(), 3600)
+            progress_end = now_utc if open_status else deadline_utc
+            span = max((progress_end - created_utc).total_seconds(), 3600)
             for i, st in enumerate(path):
                 at = created_utc + timedelta(seconds=span * i / max(len(path), 1))
                 actor = "customer" if st in ("new", "cancelled") and i == len(path) - 1 else \
@@ -204,7 +215,7 @@ def generate(db: Session, preset: str, days: int = 60) -> dict:
                 if st == "confirmed":
                     order.confirmed_at = at
             order.status = path[-1]
-            order.updated_at = deadline_utc
+            order.updated_at = progress_end
 
             first_seen[cust.id] = min(first_seen.get(cust.id, created_utc), created_utc)
             last_seen[cust.id] = max(last_seen.get(cust.id, created_utc), created_utc)
