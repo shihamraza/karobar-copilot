@@ -124,7 +124,7 @@ _Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; 20
 | FR-CAT-2 | S | done (API) · UI built, live wiring unverified | B | `/api/recipes`; UI recipes (`routes/app.catalog.tsx`) |
 | FR-CAT-3 | M | done (API) · UI built, live wiring unverified | B | `GET/PATCH /api/settings`; UI settings: name, timezone, capacity, currency, contacts (`routes/app.settings.tsx`) |
 | FR-CAT-4 | S | done | A | Business.auto_send_status_updates |
-| FR-CAT-5 | C | done (API); verified live with Nova Lite vision | A | `POST /api/catalog/draft-from-photo`, `/api/catalog/draft/save` |
+| FR-CAT-5 | C | removed 12 Dec at the team's request (DEC #34): no menu-photo upload, endpoint or vision code | B | |
 | FR-CAT-6, FR-CAT-7 | S | partial (Business.type, enabled_modules; UI hiding = B) | B | |
 | FR-PACK-1 | S | done: flavour, size/weight, message on cake, reference photo (photo sent during an order) | A | `Order.pack_fields` |
 | FR-PACK-2 | S | done (advance %), slots via capacity | A | `_payment_line`, Business.advance_percent |

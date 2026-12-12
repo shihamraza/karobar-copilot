@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useMemo, useState } from "react";
-import { ArrowLeft, BellRing, ChefHat, ClipboardList, Clock, LayoutGrid, LogOut, Minus, Plus, Send, Timer, Trophy, UserRound, UtensilsCrossed } from "lucide-react";
+import { ArrowLeft, BellRing, ChefHat, ClipboardList, Clock, LayoutDashboard, LayoutGrid, LogOut, Minus, Plus, Send, Timer, Trophy, UserRound, UtensilsCrossed } from "lucide-react";
 import { z } from "zod";
 
 import { EmptyNote, Logo, Meter, Stamp } from "@/components/paper";
@@ -58,7 +58,7 @@ function StaffScreen() {
   useLateTablePings(restaurant ? s.tables : [], s.settings.attendThresholdMin, now, pingOwner);
 
   // The CCTV banner also mounts here (invisible) so a fresh window follows the camera to the restaurant.
-  if (!name) return <>{CctvBanner ? <Suspense fallback={null}><CctvBanner name="" lang={staffLang} /></Suspense> : null}<PickName restaurant={restaurant} onPick={(n) => { setStaffName(n); setName(n); }} /></>;
+  if (!name) return <>{CctvBanner ? <Suspense fallback={null}><CctvBanner name="" lang={staffLang} /></Suspense> : null}<PickName restaurant={restaurant} owner={who?.role === "owner"} onPick={(n) => { setStaffName(n); setName(n); }} /></>;
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode }[] = [
     ...(restaurant ? [{ id: "floor" as const, label: t("Floor"), icon: <LayoutGrid /> }] : []),
@@ -82,7 +82,7 @@ function StaffScreen() {
         </button>
         <Button size="sm" variant="ghost" onClick={toggleLang} aria-label="Switch labels between English and Roman Urdu">{staffLang === "en" ? "Roman Urdu" : "English"}</Button>
         <Button size="sm" variant="outline" onClick={() => pingOwner(`${name} is asking for the owner at the ${restaurant ? "floor" : "counter"}.`)}><BellRing /> <span className="hidden sm:inline">{t("Call owner")}</span></Button>
-        {who?.role === "owner" ? <Button asChild size="sm" variant="ghost"><Link to="/app">Back to ledger</Link></Button> : null}
+        {who?.role === "owner" ? <Button asChild size="sm" variant="outline"><Link to="/app" aria-label="Back to dashboard"><LayoutDashboard /> <span className="hidden sm:inline">Back to dashboard</span></Link></Button> : null}
         <Button size="icon" variant="ghost" aria-label="Lock screen" onClick={() => { logout(); void navigate({ to: "/login", search: { role: "staff" } }); }}><LogOut /></Button>
       </header>
 
@@ -110,10 +110,12 @@ function StaffScreen() {
   );
 }
 
-function PickName({ restaurant, onPick }: { restaurant: boolean; onPick: (n: string) => void }) {
+function PickName({ restaurant, owner, onPick }: { restaurant: boolean; owner: boolean; onPick: (n: string) => void }) {
   const names = restaurant ? STAFF.map((w) => w.name) : COUNTER_STAFF;
   return (
-    <main className="tex-kraft grid min-h-screen place-items-center px-4">
+    <main className="tex-kraft relative grid min-h-screen place-items-center px-4">
+      {/* The owner opens this from the sidebar to preview it, so give them a clear way back (Back works too). */}
+      {owner ? <Button asChild variant="outline" className="absolute left-4 top-4 bg-card"><Link to="/app"><ArrowLeft /> Back to dashboard</Link></Button> : null}
       <div className="paper-card deckle w-full max-w-md p-7 text-center shadow-[var(--shadow-lift)]">
         <p className="hand text-2xl text-primary">Shift starting</p>
         <h1 className="font-display text-3xl font-semibold">Who's on this screen?</h1>
@@ -121,6 +123,7 @@ function PickName({ restaurant, onPick }: { restaurant: boolean; onPick: (n: str
         <div className="mt-5 grid gap-2">
           {names.map((n) => <Button key={n} size="lg" variant="outline" className="h-14 text-lg" onClick={() => onPick(n)}><UserRound /> {n}</Button>)}
         </div>
+        {owner ? <Button asChild variant="ghost" className="mt-3 w-full"><Link to="/app"><LayoutDashboard /> Back to dashboard</Link></Button> : null}
         <Link to="/login" search={{ role: "staff" }} className="mt-4 inline-block text-xs text-muted-foreground hover:text-foreground">Not you? Lock the screen</Link>
       </div>
     </main>

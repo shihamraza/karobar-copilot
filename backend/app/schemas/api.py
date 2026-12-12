@@ -115,24 +115,6 @@ class ProductIn(BaseModel):
     photo_uri: Optional[str] = None
 
 
-class CatalogDraftOut(BaseModel):
-    """FR-CAT-5: catalog drafted from a menu photo. Nothing is saved: the owner edits these and
-    sends the ones to keep to POST /api/catalog/draft/save."""
-    items: list[ProductIn]
-    generated_by: Literal["bedrock", "mock", "failed"]
-    source_uri: str
-    note: str = ""
-
-
-class CatalogDraftSaveIn(BaseModel):
-    items: list[ProductIn] = Field(min_length=1, max_length=80)
-
-
-class CatalogDraftSaveOut(BaseModel):
-    created: list["ProductOut"]
-    skipped: list[str]  # names that already exist (case-insensitive)
-
-
 class ProductUpdate(BaseModel):
     name: Optional[str] = None
     aliases: Optional[Aliases] = None
@@ -687,4 +669,3 @@ class MediaUploadOut(BaseModel):
 
 OrderDetail.model_rebuild()
 CustomerDetail.model_rebuild()
-CatalogDraftSaveOut.model_rebuild()

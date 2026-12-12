@@ -25,7 +25,7 @@ Interactive docs while the server runs: http://localhost:8000/docs
 | Notifications | `GET /api/notifications`, `POST …/{id}/read`, `POST /api/notifications/read-all`, `GET /api/owner-messages` (what the owner/rider "received" in mock mode) |
 | Escalations | `GET /api/escalations?status=open`, `POST …/{id}/resolve` |
 | Customers | `GET /api/customers?q=&owes=`, `GET /api/customers/{id}`, `PATCH` |
-| Products / recipes | `GET/POST /api/products`, `PATCH /api/products/{id}`, **menu photo → draft:** `POST /api/catalog/draft-from-photo` (multipart `file`) returns `{items[], generated_by, source_uri, note}` for the owner to edit; save the kept ones with `POST /api/catalog/draft/save {items}` (`created[]`, `skipped[]`), `GET /api/products/{id}/recipe`, `POST /api/recipes`, `DELETE /api/recipes/{id}` |
+| Products / recipes | `GET/POST /api/products`, `PATCH /api/products/{id}`, `GET /api/products/{id}/recipe`, `POST /api/recipes`, `DELETE /api/recipes/{id}` |
 | Inventory | `GET/POST /api/inventory`, `PATCH /api/inventory/{id}`, `POST …/{id}/adjust`, `GET /api/inventory/logs`, `GET /api/inventory/shopping-list`, `GET /api/inventory/shortages` (items confirmed orders need more of than is on hand) |
 | Finance / dashboard | `GET /api/finance`, `/api/finance/debtors`, `/api/dashboard`, `/api/dashboard/insights`, `/api/dashboard/seasonal` (`enough_data`, `note`, `weekly[]`, `weekday_pattern[]`, `spike_days[]`) |
 | Schedule | `GET /api/schedule/capacity`, `GET /api/schedule/production`, `GET /api/schedule/at-risk` (orders whose deadline can't be met given capacity: `order_id`, `deadline`, `reason`) |

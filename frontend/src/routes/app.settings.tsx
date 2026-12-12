@@ -20,7 +20,7 @@ const field = "h-9 w-full rounded-md border border-input bg-card px-3 text-sm";
 const API_URL = (import.meta.env["VITE_API_URL"] as string | undefined) ?? "http://localhost:8000";
 
 const SERVICES = [
-  { name: "Amazon Bedrock", use: "Order parsing, reply drafting, weekly insights, menu photos", fallback: "Rule-based parser" },
+  { name: "Amazon Bedrock", use: "Order parsing, reply drafting, weekly insights, payment screenshots", fallback: "Rule-based parser" },
   { name: "Amazon S3", use: "Voice notes, photos and menu images", fallback: "Kept in memory" },
   { name: "Whisper (local / Groq)", use: "Urdu and English voice notes → text", fallback: "Typed mock transcript" },
   { name: "On-device camera (MediaPipe)", use: "In-browser person detection for table timers — nothing leaves the device", fallback: "Manual table toggle" },
