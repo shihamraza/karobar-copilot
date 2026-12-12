@@ -23,13 +23,13 @@ const SERVICES = [
   { name: "Amazon Bedrock", use: "Order parsing, reply drafting, weekly insights, menu photos", fallback: "Rule-based parser" },
   { name: "Amazon S3", use: "Voice notes, photos and menu images", fallback: "Kept in memory" },
   { name: "Whisper (local / Groq)", use: "Urdu and English voice notes → text", fallback: "Typed mock transcript" },
-  { name: "Amazon Rekognition", use: "Person detection for table timers", fallback: "Manual table toggle" },
-  { name: "WhatsApp (Twilio / Meta)", use: "Customer chat and owner pings", fallback: "Chat simulator and message log" },
+  { name: "On-device camera (MediaPipe)", use: "In-browser person detection for table timers — nothing leaves the device", fallback: "Manual table toggle" },
+  { name: "WhatsApp (Meta Cloud API)", use: "Customer chat and owner pings", fallback: "Chat simulator and message log" },
   { name: "Instagram", use: "Adapter stub, no live integration", fallback: "Not connected" },
 ];
 
 function SettingsPage() {
-  const { biz, setBiz, s, updateSettings, resetDemo, sendSummary, summaryText } = useStore();
+  const { biz, setBiz, s, updateSettings, resetDemo, sendSummary, summaryText, mode } = useStore();
   const st = s.settings;
   const [preview, setPreview] = useState(false);
   return (
@@ -110,7 +110,7 @@ function SettingsPage() {
           </ul>
           <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4 text-sm">
             <span className="flex items-center gap-2"><Database className="size-4 text-primary" /> Backend API: <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{API_URL}</code></span>
-            <span className="flex items-center gap-2"><MessageCircle className="size-4 text-primary" /> Data source: in-browser demo store</span>
+            <span className="flex items-center gap-2"><MessageCircle className="size-4 text-primary" /> Data source: {mode === "api" ? "live backend" : "in-browser demo store"}</span>
             <AlertDialog>
               <AlertDialogTrigger asChild><Button variant="outline" className="ml-auto"><RotateCcw /> Reset demo data</Button></AlertDialogTrigger>
               <AlertDialogContent className="tex-paper">

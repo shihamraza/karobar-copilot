@@ -23,7 +23,7 @@ const STEPS: Step[] = [
   { to: "/app/camera", title: "Occupied, then the staff ping", say: "The zone goes amber 1/3, 2/3, then occupied and the timer runs. At 0:20 (demo timings) the waiter's phone buzzes: “Table 2 · guests waiting · nobody yet”. At 0:45 the owner's bell gets the alert.", ac: "FR-RST-5/6/8", restaurant: true },
   { to: "/app/camera", title: "A teammate taps “I'm on it”", say: "On the phone's waiter screen. The timer freezes and the time to attend is recorded against that waiter. Take the order there; it lands on the board as dine-in.", ac: "AC-9, FR-RST-7", restaurant: true },
   { to: "/app/camera", title: "Average time to attend", say: "Stop camera. The per-waiter card shows the average time to attend, today's taps included. Only numbers were kept: no footage.", ac: "FR-RST-10", restaurant: true },
-  { to: "/app/settings", title: "Runs offline, built on AWS", say: "Bedrock parses and writes insights, S3 stores media, Rekognition watches tables. Every service has a mock, so this whole demo runs without a network.", ac: "AC-10" },
+  { to: "/app/settings", title: "Runs offline, built on AWS", say: "Bedrock parses and writes insights, S3 stores media, and the camera watches tables on-device in the browser. Every cloud service has a mock, so this whole demo runs without a network.", ac: "AC-10" },
 ];
 const KEY = "kc-presenter";
 

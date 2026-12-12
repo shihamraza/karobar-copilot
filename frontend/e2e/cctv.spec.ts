@@ -42,6 +42,10 @@ test("consent first, then occupied after N checks, staff ping on /staff, tap sto
   await expect(banner).toBeVisible({ timeout: 40_000 });
   await expect(banner).toContainText(/Table 2 · 1 guest · waiting 0:2\d · nobody yet/);
 
+  // The waiter can also look at the live camera tables on their own device (read-only mirror).
+  await expect(staff.getByRole("region", { name: "Live camera tables" })).toBeVisible({ timeout: 10_000 });
+  await expect(staff.getByTestId("cctv-live-2")).toContainText("Table 2");
+
   // The tap stops the timer and is recorded against Rubina (FR-RST-7, FR-RST-10).
   await banner.getByRole("button", { name: "I'm on it" }).click();
   await expect(banner).toHaveCount(0);

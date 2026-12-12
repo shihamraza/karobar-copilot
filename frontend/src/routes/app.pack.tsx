@@ -70,7 +70,7 @@ function Restaurant() {
   const dineIn = orders.filter((o) => o.fulfilment === "dine_in" && o.status !== "cancelled" && o.status !== "delivered");
   return (
     <>
-      <PageHeader kicker="Restaurant pack" title="Floor & tables" sub="A timer starts when a table is seated and stops when a waiter taps their name. Occupancy is toggled by hand in mock mode; with the camera module, Rekognition person detection does it.">
+      <PageHeader kicker="Restaurant pack" title="Floor & tables" sub="A timer starts when a table is seated and stops when a waiter taps their name. Occupancy is toggled by hand here; with the camera module, on-device person detection does it.">
         <Button asChild variant="outline"><Link to="/staff">Open the waiter screen</Link></Button>
       </PageHeader>
       <div className="grid gap-4 lg:grid-cols-3">
@@ -136,7 +136,7 @@ export function ZoneEditor() {
         onPointerUp={() => { if (drag && drag.w > 3 && drag.h > 3) setZone({ tableId, ...drag }); setDrag(null); }}>
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-kraft-deep/40 to-transparent" aria-hidden="true" />
         <span className="absolute left-3 top-3 rounded-sm bg-primary px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-primary-foreground">Staged footage, not real customers</span>
-        <span className="absolute right-3 top-3 text-[11px] text-espresso-foreground/70">Frame every 3 s · Rekognition (mock)</span>
+        <span className="absolute right-3 top-3 text-[11px] text-espresso-foreground/70">Frame every 3 s · on-device camera</span>
         {s.zones.map((z) => <div key={z.tableId} className="absolute border-2 border-mustard bg-mustard/15" style={{ left: `${z.x}%`, top: `${z.y}%`, width: `${z.w}%`, height: `${z.h}%` }}><span className="absolute -top-5 left-0 text-xs font-bold text-mustard">Table {z.tableId}</span></div>)}
         {drag ? <div className="absolute border-2 border-dashed border-paper bg-paper/10" style={{ left: `${drag.x}%`, top: `${drag.y}%`, width: `${drag.w}%`, height: `${drag.h}%` }} /> : null}
       </div>
