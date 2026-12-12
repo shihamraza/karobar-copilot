@@ -70,12 +70,14 @@ def reset_demo(preset: str = "home_bakery", days: int = 60) -> dict:
         except ImportError:
             pass
         threads = 0
+        approvals = 0
         if days > 0:  # demo chat threads for the inbox (workstream A)
             from app.seed import conversations
 
             threads = conversations.generate(db, preset)
+            approvals = conversations.seed_pending_approval(db, preset)
         db.commit()
-    return {"preset": preset, "days": days, "history": history, "threads": threads}
+    return {"preset": preset, "days": days, "history": history, "threads": threads, "approvals": approvals}
 
 
 def main() -> None:

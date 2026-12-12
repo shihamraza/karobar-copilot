@@ -22,7 +22,7 @@ const API_URL = (import.meta.env["VITE_API_URL"] as string | undefined) ?? "http
 const SERVICES = [
   { name: "Amazon Bedrock", use: "Order parsing, reply drafting, weekly insights, menu photos", fallback: "Rule-based parser" },
   { name: "Amazon S3", use: "Voice notes, photos and menu images", fallback: "Kept in memory" },
-  { name: "Amazon Transcribe", use: "Urdu and English voice notes", fallback: "Typed mock transcript" },
+  { name: "Whisper (local / Groq)", use: "Urdu and English voice notes → text", fallback: "Typed mock transcript" },
   { name: "Amazon Rekognition", use: "Person detection for table timers", fallback: "Manual table toggle" },
   { name: "WhatsApp (Twilio / Meta)", use: "Customer chat and owner pings", fallback: "Chat simulator and message log" },
   { name: "Instagram", use: "Adapter stub, no live integration", fallback: "Not connected" },
