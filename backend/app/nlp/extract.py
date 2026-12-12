@@ -68,6 +68,7 @@ ADDRESS_HINTS = re.compile(r"\b(house|h#|h\s?no|ghar|street|st|gali|block|phase|
 # a strong address start: "delivery, House 12 Street 4 ..." has no "address" keyword but is clearly one
 ADDRESS_START = re.compile(r"\b(house|h ?#|h ?no|flat|plot|apartment|apt|street|gali|block|sector|phase)\s*[#.:]?\s*[\w-]*\d"
                            r"|مکان|گلی|بلاک|سیکٹر|فیز")
+PHOTO_ASK = re.compile(r"\b(pic|pics|picture|pictures|photo|photos|tasveer|tasveeren|image|images)\b|تصویر|تصاویر")  # "pic bhej dein" = send a photo, not delivery
 DELIVERY_WORDS = re.compile(r"\b(delivery|deliver|home delivery|ghar pe bhej|ghar par bhej|ghar bhej|bhijwa|bhijwana|bhej dena|bhej dein|send it)\b|ڈیلیوری|گھر بھیج")
 PICKUP_WORDS = re.compile(r"\b(pickup|pick up|pick-up|collect|khud le|le jaun|le jaunga|le jaungi|le jayenge|le jaenge|lene aa|lene aaun|lene aunga|aa ke le|aakar le|take ?away|self)\b|پک اپ|خود لے|لینے آ")
 DINE_WORDS = re.compile(r"\b(dine in|dine-in|dinein|yahan khana|yahin|table)\b")
@@ -253,7 +254,7 @@ def parse_order(text: str, catalog: Catalog, now: datetime, open_hour: int = 9, 
                 used.add(j)
     if PICKUP_WORDS.search(t):
         res.fulfilment = "pickup"
-    elif DELIVERY_WORDS.search(t) or res.address:
+    elif (DELIVERY_WORDS.search(t) and not PHOTO_ASK.search(t)) or res.address:
         res.fulfilment = res.fulfilment or "delivery"
     elif DINE_WORDS.search(t) and not res.fulfilment:
         res.fulfilment = "dine_in"

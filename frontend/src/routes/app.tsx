@@ -144,7 +144,7 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-espresso font-display text-sm font-semibold text-espresso-foreground">{ownerInitials()}</span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{ownerName()}</span>
-            <span className="block truncate text-xs text-muted-foreground">Owner · PIN login</span>
+            <span className="block truncate text-xs text-muted-foreground">Owner</span>
           </span>
           <button type="button" aria-label="Lock the ledger" onClick={() => { logout(); void navigate({ to: "/login" }); }} className="grid size-8 place-items-center rounded-md text-foreground/70 hover:bg-background/50 hover:text-foreground"><LogOut className="size-4" /></button>
         </div>

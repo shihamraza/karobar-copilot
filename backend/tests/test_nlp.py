@@ -130,3 +130,11 @@ def test_address_without_keyword_after_delivery_word():
     r = parse_order("2 cupcakes delivery house 7 street 3 kal 5 baje", _catalog(), NOW)
     assert r.address == "house 7 street 3" and r.deadline and r.items[0].qty == 2
     assert parse_order("ghar pe bhej dein, مکان 4 گلی 9 لاہور", _catalog(), NOW).address == "مکان 4 گلی 9 لاہور"
+
+
+def test_photo_request_with_bhej_is_not_delivery():
+    from tests.test_accuracy import _catalog, NOW
+    from app.nlp.extract import parse_order
+
+    assert parse_order("cake ki pic bhej dein", _catalog(), NOW).fulfilment is None
+    assert parse_order("cake ghar bhej dein", _catalog(), NOW).fulfilment == "delivery"
