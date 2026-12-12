@@ -51,8 +51,8 @@ function SetupPage() {
       {step === 0 ? (
         <Paper title="What kind of business is it?">
           <div className="grid gap-3 sm:grid-cols-3">
-            {(Object.keys(BUSINESSES) as BizType[]).map((b) => (
-              <button key={b} type="button" aria-pressed={b === biz} onClick={() => setBiz(b)} className={cn("rounded-lg border p-4 text-left", b === biz ? "border-primary bg-accent" : "border-border hover:bg-accent/60")}>
+            {([biz] as BizType[]).map((b) => (
+              <button key={b} type="button" aria-pressed={b === biz} className={cn("rounded-lg border p-4 text-left", b === biz ? "border-primary bg-accent" : "border-border hover:bg-accent/60")}>
                 <span className="text-primary [&_svg]:size-6">{ICON[b]}</span>
                 <span className="mt-2 block font-display text-lg font-semibold">{BUSINESSES[b].kind}</span>
                 <span className="block text-sm text-muted-foreground">{b === "general" ? "Any shop or service" : b === "home_bakery" ? "Cakes, advances, pickup slots" : "Dine-in, waiter screen, table timers"}</span>

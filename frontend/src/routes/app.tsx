@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { logout, session } from "@/lib/auth";
 import { BUSINESSES, fmtDue, type BizType } from "@/lib/demo-data";
+import { getAccount } from "@/lib/account";
 import { useDataSource } from "@/lib/data-source";
 import { stateOf, useDeliveries } from "@/lib/delivery";
 import { useStore } from "@/lib/store";
@@ -89,6 +90,9 @@ function useNav(): { group: string; items: NavItem[] }[] {
 
 const isActive = (pathname: string, to: string) => (to === "/app" ? pathname === "/app" || pathname === "/app/" : pathname.startsWith(to));
 
+const ownerName = () => getAccount()?.username || "Owner";
+const ownerInitials = () => ownerName().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+
 function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const { biz, business, setBiz } = useStore();
   const nav = useNav();
@@ -96,28 +100,13 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate();
   return (
     <div className="flex h-full flex-col gap-5 p-4">
-      <DropdownMenu>
-        <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-lg border border-kraft-deep/60 bg-background/55 p-2.5 text-left shadow-sm transition-colors hover:bg-background/80 focus-visible:outline-2 focus-visible:outline-ring">
-          <Logo className="size-9 shrink-0" />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-display text-[15px] font-semibold leading-tight">{business.name}</span>
-            <span className="block truncate text-xs text-muted-foreground">{business.kind} pack · Karobar Copilot</span>
-          </span>
-          <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-64">
-          <DropdownMenuLabel className="hand text-lg font-medium text-primary">Open another demo ledger</DropdownMenuLabel>
-          {(Object.keys(BUSINESSES) as BizType[]).map((b) => (
-            <DropdownMenuItem key={b} onSelect={() => setBiz(b)} className={cn("gap-3 py-2", b === biz && "bg-accent")}>
-              <span className="text-primary [&_svg]:size-4">{BIZ_ICON[b]}</span>
-              <span className="min-w-0">
-                <span className="block truncate font-medium">{BUSINESSES[b].name}</span>
-                <span className="block truncate text-xs text-muted-foreground">{BUSINESSES[b].kind} · {BUSINESSES[b].blurb}</span>
-              </span>
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <div className="flex w-full items-center gap-3 rounded-lg border border-kraft-deep/60 bg-background/55 p-2.5 text-left shadow-sm">
+        <Logo className="size-9 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-display text-[15px] font-semibold leading-tight">{business.name}</span>
+          <span className="block truncate text-xs text-muted-foreground">{business.kind} · Karobar Copilot</span>
+        </span>
+      </div>
 
       <nav className="-mr-4 flex-1 space-y-4 overflow-y-auto pr-0" aria-label="Ledger sections">
         {nav.map((g) => (
@@ -152,9 +141,9 @@ function SidebarBody({ onNavigate }: { onNavigate?: () => void }) {
       <div className="space-y-2 border-t border-kraft-deep/50 pt-3">
         <Link to="/" className="flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-foreground/80 hover:bg-background/40 [&_svg]:size-4"><Home /> Back to the cover</Link>
         <div className="flex items-center gap-3 px-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-espresso font-display text-sm font-semibold text-espresso-foreground">AK</span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-espresso font-display text-sm font-semibold text-espresso-foreground">{ownerInitials()}</span>
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold">Ayesha Khan</span>
+            <span className="block truncate text-sm font-semibold">{ownerName()}</span>
             <span className="block truncate text-xs text-muted-foreground">Owner · PIN login</span>
           </span>
           <button type="button" aria-label="Lock the ledger" onClick={() => { logout(); void navigate({ to: "/login" }); }} className="grid size-8 place-items-center rounded-md text-foreground/70 hover:bg-background/50 hover:text-foreground"><LogOut className="size-4" /></button>
@@ -277,9 +266,9 @@ function Shell() {
           <span className="rounded-sm border-[1.5px] border-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-primary" title="Everything shown is made-up demo data">Demo data</span>
           <Notifications />
           <DropdownMenu>
-            <DropdownMenuTrigger aria-label="Account" className="hidden size-9 place-items-center rounded-full bg-espresso font-display text-sm font-semibold text-espresso-foreground sm:grid">AK</DropdownMenuTrigger>
+            <DropdownMenuTrigger aria-label="Account" className="hidden size-9 place-items-center rounded-full bg-espresso font-display text-sm font-semibold text-espresso-foreground sm:grid">{ownerInitials()}</DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Ayesha Khan · owner</DropdownMenuLabel>
+              <DropdownMenuLabel>{ownerName()} · owner</DropdownMenuLabel>
               <DropdownMenuItem asChild><Link to="/app/settings"><Settings /> Settings</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link to="/app/finance"><BarChart3 /> Finance</Link></DropdownMenuItem>
               <DropdownMenuSeparator />
