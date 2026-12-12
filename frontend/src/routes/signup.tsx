@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, CakeSlice, Check, Loader2, Store, UtensilsCrossed } from "lucide-react";
 
 import { Logo } from "@/components/paper";
@@ -22,6 +23,7 @@ const TYPES: { id: BizType; title: string; blurb: string; features: string; icon
 
 function SignupPage() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { mode } = useDataSource();
   const [step, setStep] = useState<1 | 2>(1);
   const [biz, setBiz] = useState<BizType | null>(null);
@@ -42,6 +44,7 @@ function SignupPage() {
       await openOwnerSession(mode);
       await provisionBusiness(mode, account);
       saveAccount(account);
+      qc.clear(); // drop the previous business's cached data so the dashboard never flashes it
       void navigate({ to: "/app" });
     } catch {
       setError("Couldn't reach the server. Is the backend running?");

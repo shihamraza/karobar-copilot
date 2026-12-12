@@ -103,7 +103,7 @@ def draft_status_update(db: Session, order: Order) -> Approval | None:
         audit(db, "system", "status_update_auto_sent", {"order_id": order.id, "status": order.status})
         return None
     return create_approval(
-        db, "status_update", f"Tell {cust.name or 'customer'}: order #{order.id} is {order.status}",
+        db, "status_update", f"Tell {cust.name or 'customer'}: order #{order.id} is {order.status.replace('_', ' ')}",
         {"conversation_id": conv.id, "customer_id": cust.id, "text": text, "channel": conv.channel},
         {"order_id": order.id, "status": order.status, "language": lang}, order_id=order.id,
     )
