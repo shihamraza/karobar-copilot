@@ -252,7 +252,7 @@ function OrderDetail({ order, name }: { order: Order; name: string }) {
 
         <div className="flex flex-wrap gap-2">
           {next ? <Button onClick={() => moveOrder(order.id, next)}>Move to {statusLabel(next, biz)} <ArrowRight /></Button> : null}
-          {order.fulfilment === "delivery" && ["in_production", "ready", "out_for_delivery"].includes(order.status) ? <Button variant="outline" onClick={() => assignRider(order.id)}><Bike /> Own rider (WhatsApp)</Button> : null}
+          {order.fulfilment === "delivery" && ["confirmed", "in_production", "ready", "out_for_delivery"].includes(order.status) ? <Button variant="outline" onClick={() => assignRider(order.id)}><Bike /> Own rider (WhatsApp)</Button> : null}
           {order.status !== "cancelled" ? <Button variant="outline" onClick={() => notifyCustomer(order.id)}><Bell /> Update customer</Button> : null}
           {order.status !== "delivered" && order.status !== "cancelled" ? <EditOrder order={order} /> : null}
           <OrderPrint order={order} name={name} />

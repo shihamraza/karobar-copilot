@@ -14,7 +14,6 @@ import { DEMO_RULES, attend, countPerZone, fresh, step, waitedS, type TableWatch
 import { useCctvSettings } from "@/lib/cctv/settings";
 import { Tracker } from "@/lib/cctv/tracker";
 import type { Engine } from "@/lib/cctv/types";
-import { useDataSource } from "@/lib/data-source";
 import { mmss, staffStats, useLateTablePings, useNow } from "@/lib/floor";
 import { STAFF } from "@/lib/demo-data";
 import { useStore, type Zone } from "@/lib/store";
@@ -45,7 +44,6 @@ const EVENT_TEXT: Record<WatchEvent["kind"], string> = {
 function CameraPage() {
   const store = useStore();
   const { s, biz, clearTable, attendTable, setZone, pingOwner, updateSettings } = store;
-  const { health } = useDataSource();
   const now = useNow();
   const [cfg, setCfg] = useCctvSettings();
   const [source, setSource] = useState<Source>(() => (canCamera() ? "live" : "scripted"));
@@ -284,8 +282,7 @@ function CameraPage() {
 
   const isLive = running && source === "live";
   const leftS = startedAt ? Math.max(0, AUTO_STOP_S - Math.floor((now - startedAt) / 1000)) : AUTO_STOP_S;
-  const engineLabel = source === "scripted" || engine === "fake" ? "scripted" : engine === "rekognition" ? "Rekognition" : "on-device";
-  const rekognitionOk = health?.aws_mock === false;
+  const engineLabel = source === "scripted" || engine === "fake" ? "scripted" : "on-device";
   const zoned = s.tables.filter((t) => zones.some((z) => z.tableId === t.id));
   // The table the steps talk about: the one with something happening, else the first zoned one.
   const order = ["occupied", "leaving", "arriving", "empty"];
@@ -414,7 +411,7 @@ function CameraPage() {
               <Button size="sm" variant="outline" onClick={() => { setProblem(null); void begin("scripted"); }}><Play /> Run the scripted demo</Button>
             </div>
           ) : null}
-          <p className="mt-3 text-xs text-muted-foreground">Person detection only: no face recognition, no identification, no telling staff from customers by appearance (FR-RST-11). Track numbers are anonymous and reset when the camera stops. Frames are analysed in memory and dropped; nothing is recorded, saved or uploaded{engine === "rekognition" ? " (the Rekognition engine sends a frame every few seconds; the backend doesn't keep it)" : ""}.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Person detection only: no face recognition, no identification, no telling staff from customers by appearance (FR-RST-11). Track numbers are anonymous and reset when the camera stops. Frames are analysed in memory and dropped; nothing is recorded, saved or uploaded.</p>
         </Paper>
 
         <div className="grid content-start gap-4">
@@ -463,8 +460,7 @@ function CameraPage() {
               {source !== "scripted" ? (
                 <label className="flex items-center justify-between gap-2">Detector
                   <select value={engine} disabled={running} onChange={(e) => setEngine(e.target.value as Engine)} className="h-8 max-w-44 rounded-md border border-input bg-card px-2">
-                    <option value="browser">On this laptop</option>
-                    <option value="rekognition" disabled={!rekognitionOk}>Amazon Rekognition{rekognitionOk ? "" : " (needs backend)"}</option>
+                    <option value="browser">On this device</option>
                     {engine === "fake" ? <option value="fake">Scripted (test)</option> : null}
                   </select>
                 </label>

@@ -17,6 +17,9 @@ type Tab = "floor" | "order" | "ready" | "shift";
 // still builds when src/lib/cctv/ is deleted (NFR-MAIN-4); it renders nothing unless a camera is live.
 const cctvBanner = Object.values(import.meta.glob<{ default: React.ComponentType<{ name: string; lang: "en" | "ru" }> }>("../lib/cctv/staff-banner.tsx"))[0];
 const CctvBanner = cctvBanner ? lazy(cctvBanner) : null;
+// Read-only live camera view: a waiter can watch the tables the camera sees, on their own device.
+const cctvLive = Object.values(import.meta.glob<{ default: React.ComponentType<{ name?: string; lang?: "en" | "ru" }> }>("../lib/cctv/live-tables.tsx"))[0];
+const CctvLive = cctvLive ? lazy(cctvLive) : null;
 
 // Staff screen labels in English or Roman Urdu (FR-CAT-3 language preferences), remembered per device.
 const RU: Record<string, string> = {
@@ -84,6 +87,7 @@ function StaffScreen() {
       </header>
 
       {CctvBanner ? <Suspense fallback={null}><CctvBanner name={name} lang={staffLang} /></Suspense> : null}
+      {CctvLive ? <Suspense fallback={null}><CctvLive lang={staffLang} /></Suspense> : null}
       <ShiftStrip name={name} restaurant={restaurant} now={now} onGo={go} />
 
       <nav aria-label="Staff sections" className="mx-auto hidden max-w-6xl gap-2 px-4 pt-4 sm:px-6 md:flex">

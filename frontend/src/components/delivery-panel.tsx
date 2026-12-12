@@ -57,7 +57,7 @@ export function DeliveryPanel({ order, customer }: { order: Order; customer: str
   const { jobFor, quote, request, cancel, now, simulateFailure, setSimulateFailure } = useDeliveries();
   const [open, setOpen] = useState(false);
   const job = jobFor(order.id);
-  const eligible = order.fulfilment === "delivery" && ["in_production", "ready"].includes(order.status);
+  const eligible = order.fulfilment === "delivery" && ["confirmed", "in_production", "ready"].includes(order.status);
   if (!job && !eligible) return null;
   const st = job ? stateOf(job, now) : null;
   const q = quote(order);
