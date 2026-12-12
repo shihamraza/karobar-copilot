@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Camera } from "lucide-react";
 
+import { ProductionSchedule } from "@/components/production-schedule";
 import { EmptyNote, Meter, PageHeader, Paper, Stamp } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { STAFF, fmtDue, rs } from "@/lib/demo-data";
@@ -23,43 +24,7 @@ function PackPage() {
   );
 }
 
-function Bakery() {
-  const { orders, customers } = useStore();
-  const todo = orders.filter((o) => ["new", "confirmed", "in_production"].includes(o.status));
-  const groups = new Map<string, { qty: number; by: string }>();
-  for (const o of todo) for (const i of o.items) {
-    const g = groups.get(i.name);
-    groups.set(i.name, { qty: (g?.qty ?? 0) + i.qty, by: g && g.by < o.deadline ? g.by : o.deadline });
-  }
-  const slots = new Map<string, number>();
-  for (const o of todo) { const k = o.pack["Slot"]; if (k) slots.set(k, (slots.get(k) ?? 0) + 1); }
-  return (
-    <>
-      <PageHeader kicker="Home bakery pack" title="Production schedule" sub="What to bake, how much, and by when." />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Paper title="To bake" className="lg:col-span-2">
-          <ul className="ledger-lines">
-            {[...groups].sort((a, b) => a[1].by.localeCompare(b[1].by)).map(([name, g]) => <li key={name} className="flex h-8 items-center justify-between gap-3"><span className="hand truncate text-xl">{g.qty} × {name}</span><span className="text-sm text-muted-foreground">by {fmtDue(g.by)}</span></li>)}
-          </ul>
-        </Paper>
-        <Paper title="Slots (2 orders each)">
-          {slots.size === 0 ? <EmptyNote>No slots booked</EmptyNote> : <ul className="space-y-3">{[...slots].map(([k, n]) => <li key={k}><p className="flex justify-between text-sm"><span>{k}</span><span>{n} of 2</span></p><Meter value={n} max={2} className="mt-1" /></li>)}</ul>}
-        </Paper>
-        <Paper title="Custom orders and advances" className="lg:col-span-3">
-          <ul className="divide-y divide-border text-sm">
-            {todo.map((o) => (
-              <li key={o.id} className="grid gap-1 py-3 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-center">
-                <span className="hand text-2xl">{o.id}</span>
-                <span className="min-w-0"><span className="block font-medium">{customers.find((c) => c.id === o.customerId)?.name}</span><span dir="auto" className="block truncate text-xs text-muted-foreground">{Object.entries(o.pack).map(([k, v]) => `${k}: ${v}`).join(" · ") || "Standard order"}</span></span>
-                <span className="tabular-nums">{o.amountPaid >= o.total / 2 ? <Stamp tone="sage">Advance in</Stamp> : <Stamp>Needs {rs(o.total / 2)} advance</Stamp>}</span>
-              </li>
-            ))}
-          </ul>
-        </Paper>
-      </div>
-    </>
-  );
-}
+const Bakery = ProductionSchedule;
 
 function Restaurant() {
   const { s, seatTable, attendTable, clearTable, pingOwner, orders, customers } = useStore();

@@ -38,7 +38,7 @@ Every store action is commented with the endpoint it maps to. `src/lib/api.ts` i
 | Bell icon | In-app alerts with unread count, deep links, mark read; "Sent on WhatsApp" log of owner pings, summaries and approved messages | FR-APP-1, FR-APP-7, FR-CH-6 |
 | `/app/customers` | Index cards (flip), VIP / repeat tags, owes-money filter, detail sheet with notes, history, payment-reminder draft | FR-CUS-1…5 |
 | `/app/inventory` | Stock with low flags, restock, adjust (restock / waste / correction + note), stock log, shopping list copied as WhatsApp text, upcoming shortages | FR-INV-1…8, AC-2 |
-| `/app/catalog` | Create / edit / deactivate products, aliases in three scripts, variants, recipe lines, menu photo → draft (mock Bedrock vision) | FR-CAT-1, 2, 5 |
+| `/app/catalog` | Create / edit / deactivate products, aliases in three scripts, variants, recipe lines | FR-CAT-1, 2 |
 | `/app/finance` | Revenue vs profit by day / week / month, who owes, profit per product, payments due | FR-FIN-1…6 |
 | `/app/pack` | Bakery: production, slots, advances. Restaurant: table timers with staff tap, owner ping over threshold, waiter order pad (dine-in onto the board), time-to-attend, camera zone editor on staged footage | FR-PACK-1…4, FR-RST-1…12, UI-3, AC-9 |
 | `/staff` | **Staff screen** (staff PIN, then pick your name). Restaurant: floor with live table timers, "I'm on it" tap, take order by table with menu tiles and half/full, add to an open table order, ready-to-serve and in-kitchen lists, my shift and time-to-attend board, call owner. Bakery / general: counter sales, ready for pickup, being prepared. Staff can't open the owner ledger | FR-SEC-2, FR-PACK-3, 4, FR-RST-6…10 |

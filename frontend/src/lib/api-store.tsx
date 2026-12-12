@@ -162,7 +162,7 @@ export function ApiStoreProvider({ children, bizHint }: { children: ReactNode; b
     const approvals: Approval[] = ((approvalsQ.data ?? []) as J[]).map((a) => {
       const p = a.drafted_payload ?? {};
       const to = p.customer_id ? nameOf(String(p.customer_id)) : a.type.includes("rider") ? `Rider · ${p.to ?? ""}` : p.to_name ?? p.customer_name ?? p.to ?? "Customer";
-      const type = (a.type === "payment_verification" ? "payment" : a.type.includes("rider") ? "rider" : a.type.includes("refund") ? "refund" : a.type.includes("discount") ? "discount" : a.type.includes("cancel") ? "cancellation" : a.type.includes("status") ? "status_update" : a.type.includes("remind") ? "reminder" : "proactive") as Approval["type"];
+      const type = (a.type === "payment_verification" ? "payment" : a.type === "delivery_booking" ? "delivery" : a.type.includes("rider") ? "rider" : a.type.includes("refund") ? "refund" : a.type.includes("discount") ? "discount" : a.type.includes("cancel") ? "cancellation" : a.type.includes("status") ? "status_update" : a.type.includes("remind") ? "reminder" : "proactive") as Approval["type"];
       return { id: String(a.id), biz, type, title: a.title, to: String(to), body: p.text ?? p.message ?? p.body ?? JSON.stringify(p), orderId: a.order_id ? `${prefix}-${a.order_id}` : null, status: a.status, decidedAt: a.decided_at ? iso(a.decided_at) : null, note: a.note || undefined, error: a.execution_result?.error, payment: a.type === "payment_verification" ? paymentOf(a.context ?? {}) : undefined };
     });
     const escalations: Escalation[] = ((escalationsQ.data ?? []) as J[]).map((e) => ({ id: String(e.id), biz, customerId: String(e.customer_id), reason: e.reason, summary: String(e.summary ?? "").replace(/^"|"$/g, ""), at: iso(e.created_at), status: e.status === "open" ? "open" : "resolved" }));
@@ -265,13 +265,14 @@ export function ApiStoreProvider({ children, bizHint }: { children: ReactNode; b
       draftApproval(a: Pick<Approval, "type" | "title" | "to" | "body" | "orderId">) {
         const cust = customers.find((c) => a.to.startsWith(c.name));
         const cid = cust ? convIdOf(cust.id) : undefined;
-        if (!cid) { toast.error("No chat with this customer yet", { description: "Drafts are sent through the customer's conversation." }); return; }
+        if (!cid) { toast.error("No chat with this customer yet", { description: "Drafts are sent through the customer's conversation." }); return ""; }
         void run("Drafting message", () => api.draftMessage(cid, a.body), "Draft sent to your approval queue").then(() => refresh("approvals"));
+        return "";
       },
       decideApproval(id: string, status: "approved" | "rejected", body?: string, note?: string) {
         const orig = approvals.find((x) => x.id === id);
         const p = status === "approved" ? api.approve(Number(id), { ...(body && body !== orig?.body ? { edited_text: body } : {}), note: note ?? "" }) : api.reject(Number(id), note ?? "");
-        void run(status === "approved" ? "Approving" : "Rejecting", () => p, status === "approved" ? "Approved and sent" : "Rejected. Nothing was sent.").then(() => refresh("approvals", "owner-messages", "orders", "conversations"));
+        void run(status === "approved" ? "Approving" : "Rejecting", () => p, status === "approved" ? (orig?.type === "delivery" ? "Booking approved · Demo Courier is finding a rider" : "Approved and sent") : "Rejected. Nothing was sent.").then(() => refresh("approvals", "owner-messages", "orders", "conversations", "deliveries"));
       },
       resolveEscalation(id: string) { void run("Resolving", () => api.resolveEscalation(Number(id)), "Escalation resolved").then(() => refresh("escalations", "conversations", "notifications")); },
       customerSays(customerId: string, text: string, opts: { channel?: Channel; voice?: boolean } = {}) {

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { Camera, EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
+import { EyeOff, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { EmptyNote, PageHeader, Stamp } from "@/components/paper";
 import { Button } from "@/components/ui/button";
@@ -19,24 +19,15 @@ const isUrdu = (t: string) => /[؀-ۿ]/.test(t);
 type Draft = Omit<Product, "biz" | "id"> & { id?: string };
 const blank = (): Draft => ({ name: "", aliases: [], category: "", price: 0, cost: 0, unit: "piece", variants: [], recipe: [], active: true });
 
-// FR-CAT-5 [C], mock: what a Bedrock vision model might draft from a menu photo. The owner reviews before saving.
-const PHOTO_DRAFT: Record<string, Draft[]> = {
-  home_bakery: [{ ...blank(), name: "Lemon tart", category: "Tea time", price: 1400, cost: 600, unit: "box", aliases: ["lemon tart", "tart", "لیمن ٹارٹ"] }, { ...blank(), name: "Pineapple cake", category: "Cakes", price: 2600, cost: 1200, unit: "kg", aliases: ["pineapple", "انناس کیک"] }],
-  restaurant: [{ ...blank(), name: "Mutton karahi", category: "Mains", price: 3600, cost: 2200, unit: "full", aliases: ["mutton karahi", "مٹن کڑاہی"], variants: [{ name: "full", delta: 0 }, { name: "half", delta: -1700 }] }, { ...blank(), name: "Lassi", category: "Drinks", price: 220, cost: 80, unit: "glass", aliases: ["lassi", "لسی"] }],
-  general: [{ ...blank(), name: "Sugar 1 kg", category: "Grocery", price: 160, cost: 140, unit: "pack", aliases: ["cheeni", "sugar", "چینی"] }],
-};
-
 function CatalogPage() {
-  const { allProducts, inventory, toggleProduct, biz } = useStore();
+  const { allProducts, inventory, toggleProduct } = useStore();
   const [editing, setEditing] = useState<Draft | null>(null);
-  const [photo, setPhoto] = useState(false);
   const [q, setQ] = useState("");
   const shown = allProducts.filter((p) => !q.trim() || [p.name, p.category, ...p.aliases].some((v) => v.toLowerCase().includes(q.trim().toLowerCase())));
   return (
     <>
       <PageHeader kicker="Everything you sell" title="Products & recipes" sub="The bot recognises each product by its names in English, Roman Urdu and Urdu script. Recipes tell the ledger how much stock each sale uses.">
         <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search products" placeholder="Search name or alias" className={cn(field, "w-52")} />
-        <Button variant="outline" onClick={() => setPhoto(true)}><Camera /> From a menu photo</Button>
         <Button onClick={() => setEditing(blank())}><Plus /> New product</Button>
       </PageHeader>
       {shown.length === 0 ? <EmptyNote>No products match</EmptyNote> : null}
@@ -60,23 +51,6 @@ function CatalogPage() {
         ))}
       </div>
       {editing ? <ProductDialog draft={editing} onClose={() => setEditing(null)} /> : null}
-      <Dialog open={photo} onOpenChange={setPhoto}>
-        <DialogContent className="tex-paper sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle className="font-display text-2xl">Draft products from a menu photo</DialogTitle>
-            <DialogDescription>Live mode sends the photo to S3 and a Bedrock vision model. Mock mode shows a sample draft. Nothing is saved until you review each item.</DialogDescription>
-          </DialogHeader>
-          <input type="file" accept="image/*" aria-label="Menu photo" className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-accent file:px-3 file:py-1.5" />
-          <ul className="divide-y divide-border rounded-md border border-border bg-card text-sm">
-            {(PHOTO_DRAFT[biz] ?? []).map((d) => (
-              <li key={d.name} className="flex items-center justify-between gap-3 px-3 py-2">
-                <span className="min-w-0"><span className="block font-medium">{d.name}</span><span className="block truncate text-xs text-muted-foreground" dir="auto">{rs(d.price)} · {d.aliases.join(", ")}</span></span>
-                <Button size="sm" variant="outline" onClick={() => { setPhoto(false); setEditing({ ...d }); }}>Review</Button>
-              </li>
-            ))}
-          </ul>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

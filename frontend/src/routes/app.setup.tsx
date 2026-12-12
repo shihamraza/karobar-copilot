@@ -72,7 +72,7 @@ function SetupPage() {
         </Paper>
       ) : step === 2 ? (
         <Paper title="Add a few things you sell">
-          <p className="mb-3 text-sm text-muted-foreground">Add the names customers actually type, in any script: e.g. “karahi, کڑاہی”. You already have {allProducts.length} products; you can add more later or draft them from a menu photo.</p>
+          <p className="mb-3 text-sm text-muted-foreground">Add the names customers actually type, in any script: e.g. “karahi, کڑاہی”. You already have {allProducts.length} products; you can add more later in Products &amp; recipes.</p>
           <div className="grid gap-2">
             {rows.map((r, i) => (
               <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,1.2fr)_7rem_minmax(0,1.5fr)]">
@@ -85,7 +85,7 @@ function SetupPage() {
           <div className="mt-4 flex gap-2">
             <Button onClick={saveProducts}>Save products</Button>
             <Button variant="ghost" onClick={() => setStep(3)}>Skip</Button>
-            <Button asChild variant="outline"><Link to="/app/catalog">From a menu photo</Link></Button>
+            <Button asChild variant="outline"><Link to="/app/catalog">Open Products &amp; recipes</Link></Button>
           </div>
         </Paper>
       ) : (
