@@ -286,10 +286,12 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
       if (!st.settings.autoSend) toast("Update drafted in the customer's language", { description: "Approve it to send." });
     },
     // POST /api/conversations/{id}/draft-message
-    draftApproval(a: Pick<Approval, "type" | "title" | "to" | "body" | "orderId">) {
+    draftApproval(a: Pick<Approval, "type" | "title" | "to" | "body" | "orderId">): string {
       const st = get();
-      commit({ ...st, seq: st.seq + 1, approvals: [{ ...a, id: `a-${st.seq}`, biz: st.biz, status: "pending", decidedAt: null }, ...st.approvals] });
-      toast("Draft sent to your approval queue", { description: a.title });
+      const id = `a-${st.seq}`;
+      commit({ ...st, seq: st.seq + 1, approvals: [{ ...a, id, biz: st.biz, status: "pending", decidedAt: null }, ...st.approvals] });
+      if (a.type !== "delivery") toast("Draft sent to your approval queue", { description: a.title });
+      return id;
     },
     // POST /api/approvals/{id}/approve | reject
     decideApproval(id: string, status: "approved" | "rejected", body?: string, note?: string) {
@@ -298,7 +300,11 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
       if (!a) return;
       const finalBody = body ?? a.body;
       st = { ...st, approvals: st.approvals.map((x) => (x.id === id ? { ...x, status, decidedAt: now(), body: finalBody, note: note ?? (body && body !== a.body ? "Edited before sending" : x.note) } : x)) };
-      if (status === "approved") {
+      if (a.type === "delivery") {
+        // A courier booking: nothing is messaged; the delivery provider books it once it sees the approval.
+        if (status === "approved") toast.success("Booking approved · Demo Courier is finding a rider", { description: "Logged in the decision ledger" });
+        else toast("Booking rejected. Nothing was booked.");
+      } else if (status === "approved") {
         st = ping(st, finalBody, a.type === "rider" ? "rider" : "customer", a.to);
         // Owner-sent messages show in the customer's thread too.
         const cust = st.customers.find((c) => a.to.startsWith(c.name));
@@ -503,6 +509,7 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
     // POST /api/demo/reset (FR-DEMO-4)
     resetDemo() {
       commit(initial(get().biz));
+      window.dispatchEvent(new Event("kc-demo-reset"));
       toast.success("Demo data reset", { description: "Back to the seeded ledger" });
     },
   };

@@ -60,6 +60,17 @@ export const api = {
   notifyCustomer: (id: number) => post(`/api/orders/${id}/notify-customer`),
   // Approvals, escalations, notifications
   approvals: (status = "pending") => get<unknown[]>(`/api/approvals?status=${encodeURIComponent(status)}`), // "" = every status
+  // Deliveries (Demo Courier): booking waits for a delivery_booking approval.
+  deliveries: () => get<unknown[]>("/api/deliveries"),
+  requestDelivery: (orderId: number, simulate_failure: boolean) => post(`/api/orders/${orderId}/delivery`, { simulate_failure }),
+  retryDelivery: (id: number) => post(`/api/deliveries/${id}/retry`),
+  cancelDelivery: (id: number) => post(`/api/deliveries/${id}/cancel`),
+  markDelivered: (id: number) => post(`/api/deliveries/${id}/mark-delivered`),
+  // Manual production-schedule items
+  scheduleItems: () => get<unknown[]>("/api/schedule/items"),
+  addScheduleItem: (b: unknown) => post("/api/schedule/items", b),
+  updateScheduleItem: (id: number, b: unknown) => call("PATCH", `/api/schedule/items/${id}`, b),
+  removeScheduleItem: (id: number) => call("DELETE", `/api/schedule/items/${id}`),
   approve: (id: number, b: { edited_text?: string; note?: string } = {}) => post(`/api/approvals/${id}/approve`, b),
   reject: (id: number, note?: string) => post(`/api/approvals/${id}/reject`, { note }),
   escalations: (status = "open") => get<unknown[]>(`/api/escalations?status=${encodeURIComponent(status)}`),
