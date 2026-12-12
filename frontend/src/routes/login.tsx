@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Delete, KeyRound, Lock } from "lucide-react";
+import { Delete, KeyRound, Loader2, Lock, LogIn } from "lucide-react";
 import { z } from "zod";
 
 import { Logo, Stamp } from "@/components/paper";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { DEMO_PINS, login, saveSession, type Role } from "@/lib/auth";
 import { useDataSource } from "@/lib/data-source";
+import { getAccount, openOwnerSession } from "@/lib/account";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/login")({
@@ -31,6 +32,17 @@ function LoginPage() {
     setBusy(true);
     api.login(value, role).then((r) => { saveSession(role, r.token); go(); }).catch(fail).finally(() => setBusy(false));
   };
+  const [email, setEmail] = useState(() => getAccount()?.email ?? "");
+  const [password, setPassword] = useState("");
+  const [ownerError, setOwnerError] = useState("");
+  const ownerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const acct = getAccount();
+    if (!acct) return setOwnerError("No account on this device yet. Create one first.");
+    if (email.trim().toLowerCase() !== acct.email || password.length < 8) return setOwnerError("Email or password didn't match.");
+    setBusy(true);
+    try { await openOwnerSession(mode); go(); } catch { setOwnerError("Couldn't reach the server. Is the backend running?"); } finally { setBusy(false); }
+  };
   const press = (d: string) => {
     setError(false);
     const next = (pin + d).slice(0, 4);
@@ -42,12 +54,25 @@ function LoginPage() {
       <div className="paper-card deckle w-full max-w-sm p-7 shadow-[var(--shadow-lift)]">
         <Link to="/" className="flex items-center gap-2.5 font-display text-lg font-semibold"><Logo /> Karobar Copilot</Link>
         <p className="hand mt-6 text-2xl text-primary">{role === "owner" ? "Welcome back" : "Waiter screen"}</p>
-        <h1 className="font-display text-3xl font-semibold">Unlock the ledger</h1>
+        <h1 className="font-display text-3xl font-semibold">{role === "owner" ? "Log in to your ledger" : "Unlock the ledger"}</h1>
         <div className="mt-4 flex rounded-full border border-border bg-muted p-0.5 text-sm" role="group" aria-label="Who is signing in">
           {(["owner", "staff"] as const).map((r) => (
             <button key={r} type="button" aria-pressed={role === r} onClick={() => { setRole(r); setPin(""); setError(false); }} className={cn("flex-1 rounded-full px-3 py-1.5 font-medium", role === r ? "bg-card shadow-xs" : "text-muted-foreground")}>{r === "owner" ? "Owner" : "Staff / waiter"}</button>
           ))}
         </div>
+        {role === "owner" ? (
+          <form className="mt-5 grid gap-4" onSubmit={ownerSubmit}>
+            <label className="grid gap-1.5 text-sm font-medium" htmlFor="email">Email
+              <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => { setOwnerError(""); setEmail(e.target.value); }} className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm" placeholder="you@example.com" />
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium" htmlFor="password">Password
+              <input id="password" type="password" required autoComplete="current-password" value={password} onChange={(e) => { setOwnerError(""); setPassword(e.target.value); }} className="h-11 w-full rounded-md border border-input bg-card px-3 text-sm" />
+            </label>
+            {ownerError ? <p className="text-sm text-destructive" role="alert">{ownerError}</p> : null}
+            <Button type="submit" className="h-11" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <LogIn />} Log in</Button>
+            <p className="text-center text-sm text-muted-foreground">New to Karobar Copilot? <Link to="/signup" className="font-medium text-primary">Create an account</Link></p>
+          </form>
+        ) : (
         <form onSubmit={(e) => { e.preventDefault(); submit(pin); }}>
           <label className="mt-5 block text-sm font-medium" htmlFor="pin">4-digit PIN</label>
           <div className="mt-2 flex items-center gap-2">
@@ -62,7 +87,8 @@ function LoginPage() {
             <Button type="submit" className="h-12" disabled={pin.length !== 4 || busy}><KeyRound /> Enter</Button>
           </div>
         </form>
-        <p id="pin-hint" className="mt-5 flex items-center gap-2 text-xs text-muted-foreground"><Stamp tone="mustard">{mode === "api" ? "Backend" : "Demo"}</Stamp> {mode === "api" ? "PINs come from the backend .env (default owner 1234, staff 0000)" : `Owner PIN ${DEMO_PINS.owner} · staff PIN ${DEMO_PINS.staff}`}</p>
+        )}
+        {role === "staff" ? <p id="pin-hint" className="mt-5 flex items-center gap-2 text-xs text-muted-foreground"><Stamp tone="mustard">Demo</Stamp> Staff PIN {mode === "api" ? "0000" : DEMO_PINS.staff}, set by the owner</p> : null}
       </div>
     </main>
   );

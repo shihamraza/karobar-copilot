@@ -34,12 +34,12 @@ function SettingsPage() {
   const [preview, setPreview] = useState(false);
   return (
     <>
-      <PageHeader kicker="Inside the front cover" title="Settings" sub="Business type decides which extra pages appear. Everything else works for any small business."><Button asChild variant="outline"><Link to="/app/setup">Setup wizard</Link></Button></PageHeader>
+      <PageHeader kicker="Inside the front cover" title="Settings" sub="Your business type was chosen at sign-up and decides which extra pages appear."><Button asChild variant="outline"><Link to="/app/setup">Setup wizard</Link></Button></PageHeader>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Paper title="Business type and packs" className="lg:col-span-2">
+        <Paper title="Your business type" className="lg:col-span-2">
           <div className="grid gap-3 sm:grid-cols-3">
-            {(Object.keys(BUSINESSES) as BizType[]).map((b) => (
-              <button key={b} type="button" aria-pressed={b === biz} onClick={() => setBiz(b)} className={cn("rounded-lg border p-4 text-left transition-colors", b === biz ? "border-primary bg-accent" : "border-border hover:bg-accent/60")}>
+            {([biz] as BizType[]).map((b) => (
+              <button key={b} type="button" aria-pressed={b === biz} className={cn("rounded-lg border p-4 text-left transition-colors", b === biz ? "border-primary bg-accent" : "border-border hover:bg-accent/60")}>
                 <span className="flex items-center justify-between"><span className="font-display text-lg font-semibold">{BUSINESSES[b].kind}</span>{b === biz ? <Stamp tone="sage">On</Stamp> : null}</span>
                 <span className="block text-sm text-muted-foreground">{BUSINESSES[b].name} · {BUSINESSES[b].blurb}</span>
                 <span className="mt-2 block text-xs text-muted-foreground">{b === "general" ? "Core features only" : b === "home_bakery" ? "Adds cake fields, 50% advances, slots, baking schedule" : "Adds waiter pad, dine-in, table timers, optional camera"}</span>

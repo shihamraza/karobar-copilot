@@ -56,7 +56,7 @@ function Index() {
     <div className="text-foreground">
       <header className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-5 py-4 sm:px-10">
         <span className="flex items-center gap-2.5 font-display text-lg font-semibold"><Logo /> Karobar Copilot</span>
-        <Button asChild size="sm"><Link to="/app">Open the ledger <ArrowRight /></Link></Button>
+        <div className="flex items-center gap-2"><Button asChild size="sm" variant="ghost"><Link to="/login">Log in</Link></Button><Button asChild size="sm"><Link to="/signup">Get started <ArrowRight /></Link></Button></div>
       </header>
 
       <section ref={hero} className="tex-kraft relative overflow-hidden px-5 pb-20 pt-28 sm:px-10 lg:min-h-screen lg:pt-32">
@@ -76,8 +76,8 @@ function Index() {
             </h1>
             <Reveal delay={0.6}><p className="mt-6 max-w-xl text-lg text-foreground/80">Customers message on WhatsApp in English, اردو or Roman Urdu. Karobar Copilot turns each chat into a confirmed order, tracks stock, deadlines and udhaar, and only calls you when a decision needs you.</p></Reveal>
             <Reveal delay={0.75} className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link to="/app">Open the ledger <ArrowRight /></Link></Button>
-              <Button asChild size="lg" variant="outline"><Link to="/app/simulator"><MessageCircle /> Try the chat simulator</Link></Button>
+              <Button asChild size="lg"><Link to="/signup">Create your free account <ArrowRight /></Link></Button>
+              <Button asChild size="lg" variant="outline"><Link to="/login">I already have an account</Link></Button>
             </Reveal>
             <Reveal delay={0.9}>
               <ul className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-dashed border-kraft-deep pt-6">
@@ -189,7 +189,7 @@ function Index() {
 
       <section className="dark tex-espresso px-5 py-24 text-center text-foreground sm:px-10">
         <h2 className="mx-auto max-w-3xl font-display text-4xl font-semibold leading-tight sm:text-6xl"><Words text="Turn to the first page." /></h2>
-        <Button asChild size="lg" className="mt-8"><Link to="/app">Open the ledger <ArrowRight /></Link></Button>
+        <Button asChild size="lg" className="mt-8"><Link to="/signup">Create your free account <ArrowRight /></Link></Button>
         <p className="mt-10 text-xs text-muted-foreground">Karobar Copilot · AWSome Build Hackathon 1.0 · all data shown is made up</p>
       </section>
     </div>
