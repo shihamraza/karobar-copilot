@@ -123,7 +123,7 @@ def submit(db: Session, conv: Conversation, order: Order, media_uri: str, now_lo
             else f"Thank you! Your payment for order #{order.id} is confirmed. ✅")
     return create_approval(
         db, "payment_verification", title,
-        payload={"conversation_id": conv.id, "text": text, "amount_paid_paisa": min(amount, order.total_paisa),
+        payload={"conversation_id": conv.id, "customer_id": order.customer_id, "text": text, "amount_paid_paisa": min(amount, order.total_paisa),
                  "payment_status": "paid" if amount >= order.total_paisa else "advance_paid"},
         context={"screenshot": media_uri, "extracted": extracted, "checks": checks, "verdict": verdict,
                  "transaction_id": (extracted or {}).get("transaction_id") or "", "advance_due_paisa": due,
