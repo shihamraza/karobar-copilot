@@ -25,7 +25,7 @@ The frontend (`frontend/`) merged cleanly: **no git conflicts** with `main` at 1
 |---|---|---|---|---|
 | 13 | Stock shortages (FR-INV-8) | Counts stock needed by **new** (unconfirmed) orders | `GET /api/inventory/shortages`: what **confirmed** orders need beyond stock on hand | Use the backend definition (B) |
 | 14 | At-risk orders (FR-SCH-7) | Computed on the Schedule page | `GET /api/schedule/at-risk` | Use the endpoint (B) |
-| 15 | Menu photo → catalog (FR-CAT-5) | Fixed sample draft | `POST /api/catalog/draft-from-photo` (Bedrock vision, verified live) + `POST /api/catalog/draft/save` | Wire the upload dialog to these (B) |
+| 15 | Menu photo → catalog (FR-CAT-5) | Removed 12 Dec (DEC #34) | none | none |
 | 16 | Capacity "next free slot" | Frontend picks the next day with room | Bot uses `services.capacity.next_available` | Backend only (B removes the frontend copy) |
 | 17 | The chat bot itself | `src/lib/bot.ts` rule parser | `bot/engine.py` + Bedrock (Nova Lite) | Backend only; keep `bot.ts` just for the offline demo build (B) |
 | 18 | Daily summary text | Built in the browser | `GET /api/summary/preview`, `POST /api/summary/send-now` | Backend only (B) |

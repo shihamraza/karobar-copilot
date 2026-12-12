@@ -56,6 +56,21 @@ test("FR-DEL: delivery is booked only after approval and the rider reaches the c
   await expect(page.getByText("MG-2049 delivered by Demo Courier")).toBeVisible({ timeout: 80_000 });
 });
 
+test("Deliveries: seeded bookings grouped by status; no rider found can be retried through Approvals", async ({ page }) => {
+  await ownerLogin(page);
+  await page.goto("/app/deliveries");
+  for (const g of ["Awaiting approval (1)", "No rider found (1)", "Booked (1)", "Rider assigned (1)", "On the way (1)", "Delivered (2)"]) await expect(page.getByText(g, { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /MG-2039/ }).click();
+  await page.getByRole("button", { name: "Retry booking" }).click();
+  await expect(page.getByText("Awaiting approval (2)", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /^Delivered/ }).click();
+  await expect(page.getByRole("button", { name: /MG-2040/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /MG-2043/ })).toHaveCount(0);
+  await page.goto("/app/approvals");
+  await expect(page.getByText("Book Demo Courier for MG-2039?")).toBeVisible();
+  await expect(page.getByText("Book Demo Courier for MG-2043?")).toBeVisible();
+});
+
 test("Kitchen ticket and receipt open from an order", async ({ page }) => {
   await ownerLogin(page);
   await page.goto("/app/orders?order=MG-2050");
@@ -102,4 +117,31 @@ test("Staff: waiter takes a table order in Roman Urdu labels", async ({ page }) 
   await page.getByRole("button", { name: /^More / }).first().click();
   await page.getByRole("button", { name: "Kitchen bhejein" }).click();
   await expect(page.getByText(/kitchen/i).first()).toBeVisible();
+});
+
+test("Production schedule: rows open orders, slots reassign within capacity, manual items count", async ({ page }) => {
+  await ownerLogin(page);
+  await page.goto("/app/pack");
+  // A "to bake" line lists its orders.
+  await page.getByRole("button", { name: /Chocolate cake: show orders/ }).click();
+  await expect(page.getByRole("dialog").getByText("MG-2049")).toBeVisible();
+  await page.keyboard.press("Escape");
+  // Slot 12:00–2:00 PM has MG-2050; move it to an empty slot.
+  await page.getByRole("button", { name: /^Slot 12:00–2:00 PM: 1 of 2/ }).click();
+  await page.getByLabel("Move MG-2050 to slot").selectOption("2:00–4:00 PM");
+  await expect(page.getByRole("dialog").getByText("Slot 2:00–4:00 PM")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /^Slot 2:00–4:00 PM: 1 of 2/ })).toBeVisible();
+  // Manual item: added, marked manual, takes a place in its slot.
+  await page.getByRole("button", { name: "Add to schedule" }).click();
+  await page.getByLabel("Quantity").fill("3");
+  await page.getByLabel("Slot", { exact: true }).selectOption("2:00–4:00 PM");
+  await page.getByLabel("Notes").fill("shop counter");
+  await page.getByRole("dialog").getByRole("button", { name: "Add to schedule" }).click();
+  await expect(page.getByRole("button", { name: /^Slot 2:00–4:00 PM: 2 of 2/ })).toBeVisible();
+  await expect(page.getByText("manual").first()).toBeVisible();
+  // Advance: an order row opens its detail, where the advance can be marked received.
+  await page.getByRole("button", { name: /MG-2051/ }).click();
+  await page.getByRole("button", { name: /Mark advance received/ }).click();
+  await expect(page.getByRole("dialog").getByText("Advance in")).toBeVisible();
 });

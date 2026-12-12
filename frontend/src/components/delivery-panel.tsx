@@ -54,7 +54,7 @@ export function ApproveBookingCard({ job, compact }: { job: Job; compact?: boole
 }
 
 export function DeliveryPanel({ order, customer }: { order: Order; customer: string }) {
-  const { jobFor, quote, request, cancel, now, simulateFailure, setSimulateFailure } = useDeliveries();
+  const { jobFor, quote, request, cancel, retry, markDelivered, now, simulateFailure, setSimulateFailure } = useDeliveries();
   const [open, setOpen] = useState(false);
   const job = jobFor(order.id);
   const eligible = order.fulfilment === "delivery" && ["confirmed", "in_production", "ready"].includes(order.status);
@@ -64,11 +64,14 @@ export function DeliveryPanel({ order, customer }: { order: Order; customer: str
   return (
     <div>
       <h3 className="mb-2 flex items-center gap-2 font-display text-base font-semibold"><Bike className="size-4 text-primary" /> Delivery <span className="text-xs font-normal text-muted-foreground">Demo Courier · mock, live courier later</span></h3>
-      {!job || st?.state === "cancelled" || st?.state === "failed" ? (
-        <>
-          {st?.state === "failed" ? <p className="mb-2 text-sm text-primary">No courier rider was found, so your own rider message is waiting in Approvals.</p> : null}
-          {eligible ? <Button variant="outline" onClick={() => setOpen(true)}><Truck /> Send for delivery</Button> : null}
-        </>
+      {job && st?.state === "failed" ? (
+        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm">
+          <p className="font-semibold text-destructive">No courier rider was found for {order.id}.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Retry sends a new booking to Approvals. Cancel drops it (you can use your own rider).</p>
+          <div className="mt-2 flex gap-2"><Button size="sm" onClick={() => retry(job.id)}>Retry booking</Button><Button size="sm" variant="outline" onClick={() => cancel(job.id)}>Cancel booking</Button></div>
+        </div>
+      ) : !job || st?.state === "cancelled" ? (
+        <>{eligible ? <Button variant="outline" onClick={() => setOpen(true)}><Truck /> Send for delivery</Button> : null}</>
       ) : st?.state === "awaiting_approval" ? <ApproveBookingCard job={job} /> : (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -86,6 +89,7 @@ export function DeliveryPanel({ order, customer }: { order: Order; customer: str
             <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard?.writeText(trackUrl(job.token)).catch(() => undefined); toast.success("Tracking link copied"); }}><Copy /> Copy tracking link</Button>
             <Button size="sm" variant="ghost" asChild><a href={trackUrl(job.token)} target="_blank" rel="noreferrer"><MapPin /> Open customer view</a></Button>
             {st && ["searching", "rider_assigned", "at_pickup"].includes(st.state) ? <Button size="sm" variant="ghost" className="text-destructive" onClick={() => cancel(job.id)}>Cancel booking</Button> : null}
+            {st && st.state !== "delivered" ? <Button size="sm" variant="ghost" onClick={() => markDelivered(job.id)}><Check /> Mark delivered</Button> : null}
           </div>
         </div>
       )}
@@ -103,7 +107,7 @@ export function DeliveryPanel({ order, customer }: { order: Order; customer: str
             <dt className="text-muted-foreground">Delivery fee</dt><dd className="font-semibold">{rs(q.fee)}</dd>
             <dt className="text-muted-foreground">Rider collects</dt><dd>{q.cod ? rs(q.cod) : "Nothing (paid)"}</dd>
           </dl>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={simulateFailure} onChange={(e) => setSimulateFailure(e.target.checked)} className="accent-primary" /> Demo: simulate "no rider found" (falls back to your own rider)</label>
+          <label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={simulateFailure} onChange={(e) => setSimulateFailure(e.target.checked)} className="accent-primary" /> Demo: simulate "no rider found" (you can then retry or cancel)</label>
           <DialogFooter><Button onClick={() => { request(order, customer); setOpen(false); }}><Truck /> Request booking</Button></DialogFooter>
         </DialogContent>
       </Dialog>

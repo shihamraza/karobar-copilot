@@ -6,13 +6,13 @@ import { EmptyNote, PageHeader, Paper, Stamp } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { fmtDue, type Approval } from "@/lib/demo-data";
 import { ApproveBookingCard } from "@/components/delivery-panel";
-import { stateOf, useDeliveries } from "@/lib/delivery";
+import { useDeliveries } from "@/lib/delivery";
 import { useStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/approvals")({ head: () => ({ meta: [{ title: "Approvals — Karobar Copilot" }] }), component: ApprovalsPage });
 
-const TYPE: Record<Approval["type"], string> = { status_update: "Customer update", rider: "Rider message", discount: "Discount offer", refund: "Refund", reminder: "Payment reminder", proactive: "Message to customer", cancellation: "Cancellation notice", payment: "Payment to verify" };
+const TYPE: Record<Approval["type"], string> = { status_update: "Customer update", rider: "Rider message", discount: "Discount offer", refund: "Refund", reminder: "Payment reminder", proactive: "Message to customer", cancellation: "Cancellation notice", payment: "Payment to verify", delivery: "Courier booking" };
 
 const VERDICT = { looks_ok: ["Checks passed", "text-sage"], incomplete: ["Check the details", "text-kraft-deep"], red_flags: ["Red flags", "text-primary"] } as const;
 
@@ -80,16 +80,19 @@ function ApprovalsPage() {
   const pending = approvals.filter((a) => a.status === "pending");
   const decided = approvals.filter((a) => a.status !== "pending");
   const open = escalations.filter((e) => e.status === "open");
-  const { jobs, now } = useDeliveries();
-  const bookings = jobs.filter((j) => stateOf(j, now).state === "awaiting_approval");
+  const { jobs } = useDeliveries();
+  // Courier bookings are ordinary approvals (type delivery), shown with their quote.
+  const bookingFor = (id: string) => jobs.find((j) => j.approvalId === id);
+  const bookings = pending.filter((a) => a.type === "delivery" && bookingFor(a.id));
+  const drafts = pending.filter((a) => !bookings.includes(a));
   return (
     <>
       <PageHeader kicker="Nothing risky leaves without your signature" title="Approvals" sub="Messages to customers and riders, discounts and refunds wait here until you approve, edit or reject them." />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
-          <h2 className="mb-4 font-display text-xl font-semibold">Waiting for you <span className="hand text-2xl text-primary">({pending.length + bookings.length})</span></h2>
-          {bookings.length ? <div className="mb-5 grid gap-3 md:grid-cols-2">{bookings.map((j) => <ApproveBookingCard key={j.id} job={j} />)}</div> : null}
-          {pending.length === 0 && bookings.length === 0 ? <EmptyNote>The tray is empty. Nothing to sign.</EmptyNote> : <div className="grid gap-6 md:grid-cols-2">{pending.map((a, i) => (a.type === "payment" && a.payment ? <PaymentCard key={a.id} a={a} /> : <Draft key={a.id} a={a} i={i} />))}</div>}
+          <h2 className="mb-4 font-display text-xl font-semibold">Waiting for you <span className="hand text-2xl text-primary">({pending.length})</span></h2>
+          {bookings.length ? <div className="mb-5 grid gap-3 md:grid-cols-2">{bookings.map((a) => <ApproveBookingCard key={a.id} job={bookingFor(a.id)!} />)}</div> : null}
+          {pending.length === 0 ? <EmptyNote>The tray is empty. Nothing to sign.</EmptyNote> : <div className="grid gap-6 md:grid-cols-2">{drafts.map((a, i) => (a.type === "payment" && a.payment ? <PaymentCard key={a.id} a={a} /> : <Draft key={a.id} a={a} i={i} />))}</div>}
         </div>
         <div className="grid content-start gap-4">
           <Paper title="Escalated by the bot" icon={<MessageSquare />}>

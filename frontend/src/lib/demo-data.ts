@@ -141,6 +141,12 @@ const SEEDS: Seed[] = [
   ["MG-2046", "home_bakery", "c5", "out_for_delivery", "delivery", 0.4, "cod", [["b4", 2]], { address: "Clifton Block 5, Flat 3B" }],
   ["MG-2045", "home_bakery", "c4", "delivered", "delivery", -6, "unpaid", [["b1", 1], ["b5", 2]], { address: "Bahria Town, Sector B" }],
   ["MG-2044", "home_bakery", "c8", "delivered", "pickup", -24, "paid", [["b3", 3]], {}],
+  // Delivery orders behind the seeded Demo Courier bookings (lib/delivery.tsx SEED_JOBS).
+  ["MG-2043", "home_bakery", "c4", "ready", "delivery", 1.5, "cod", [["b3", 2]], { address: "DHA Phase 5, House 21" }],
+  ["MG-2042", "home_bakery", "c6", "ready", "delivery", 1, "paid", [["b4", 2], ["b5", 1]], { address: "Garden Town, 21-B" }],
+  ["MG-2041", "home_bakery", "c8", "ready", "delivery", 0.8, "cod", [["b1", 1]], { address: "Cantt, 6 Sarwar Road" }],
+  ["MG-2040", "home_bakery", "c2", "delivered", "delivery", -30, "paid", [["b3", 2]], { address: "Gulberg III, Office 12" }],
+  ["MG-2039", "home_bakery", "c1", "ready", "delivery", 0.5, "advance_paid", [["b1", 1], ["b5", 1]], { address: "Township, Block 3" }],
   ["MG-2052", "home_bakery", "c3", "confirmed", "delivery", 46, "advance_paid", [["b1", 3], ["b3", 4]], { address: "Gulberg III, Office 12", pack: { Flavour: "Chocolate", Size: "3 × 1 kg", Slot: "4:00–6:00 PM" } }],
 
   ["KC-3120", "restaurant", "c6", "new", "delivery", 1.5, "cod", [["r1", 2, "half"], ["r3", 1], ["r5", 1]], { address: "Johar Town, Block C, House 7", note: "Extra raita as always." }],
@@ -195,8 +201,10 @@ export const THREADS: Thread[] = [
 
 export type PaymentCheck = { check: string; ok: boolean | null; detail: string };
 export type PaymentProof = { verdict: "looks_ok" | "incomplete" | "red_flags"; checks: PaymentCheck[]; screenshotUrl: string | null; note?: string; amount?: number | null; transactionId?: string; provider?: string };
-export type Approval = { id: string; biz: BizType; type: "status_update" | "rider" | "discount" | "refund" | "reminder" | "proactive" | "cancellation" | "payment"; payment?: PaymentProof; note?: string; title: string; to: string; body: string; orderId: string | null; status: "pending" | "approved" | "rejected" | "failed"; decidedAt: string | null; error?: string };
+export type Approval = { id: string; biz: BizType; type: "status_update" | "rider" | "discount" | "refund" | "reminder" | "proactive" | "cancellation" | "payment" | "delivery"; payment?: PaymentProof; note?: string; title: string; to: string; body: string; orderId: string | null; status: "pending" | "approved" | "rejected" | "failed"; decidedAt: string | null; error?: string };
 export const APPROVALS: Approval[] = [
+  { id: "a-dlv-1", biz: "home_bakery", type: "delivery", title: "Book delivery for MG-2043", to: "Demo Courier", body: "Book Demo Courier for MG-2043 to DHA Phase 5, House 21. Rider collects cash on delivery.", orderId: "MG-2043", status: "pending", decidedAt: null },
+  { id: "a-dlv-2", biz: "restaurant", type: "delivery", title: "Book delivery for KC-3119", to: "Demo Courier", body: "Book Demo Courier for KC-3119 to DHA Phase 2, House 14. Rider collects cash on delivery.", orderId: "KC-3119", status: "pending", decidedAt: null },
   { id: "a1", biz: "restaurant", type: "rider", title: "Assign rider for KC-3116", to: "Rider · 0300-0000099", body: "Salam! Pickup from Karahi Corner: order KC-3116, 2 biryani + 2 raita. Drop: Model Town, Street 4. COD Rs 1,340.", orderId: "KC-3116", status: "pending", decidedAt: null },
   { id: "a2", biz: "restaurant", type: "refund", title: "Refund request from Usman Raza", to: "Usman Raza", body: "Usman bhai, maazrat. Hum Rs 1,300 refund kar rahe hain aur agli dafa karahi hamari taraf se garam garam.", orderId: "KC-3113", status: "pending", decidedAt: null },
   { id: "a3", biz: "restaurant", type: "status_update", title: "Status update for KC-3115", to: "Hina Qureshi", body: "آپ کا آرڈر KC-3115 راستے میں ہے، تقریباً 15 منٹ میں پہنچ جائے گا۔", orderId: "KC-3115", status: "pending", decidedAt: null },

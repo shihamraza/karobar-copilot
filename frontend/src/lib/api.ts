@@ -60,6 +60,17 @@ export const api = {
   notifyCustomer: (id: number) => post(`/api/orders/${id}/notify-customer`),
   // Approvals, escalations, notifications
   approvals: (status = "pending") => get<unknown[]>(`/api/approvals?status=${encodeURIComponent(status)}`), // "" = every status
+  // Deliveries (Demo Courier): booking waits for a delivery_booking approval.
+  deliveries: () => get<unknown[]>("/api/deliveries"),
+  requestDelivery: (orderId: number, simulate_failure: boolean) => post(`/api/orders/${orderId}/delivery`, { simulate_failure }),
+  retryDelivery: (id: number) => post(`/api/deliveries/${id}/retry`),
+  cancelDelivery: (id: number) => post(`/api/deliveries/${id}/cancel`),
+  markDelivered: (id: number) => post(`/api/deliveries/${id}/mark-delivered`),
+  // Manual production-schedule items
+  scheduleItems: () => get<unknown[]>("/api/schedule/items"),
+  addScheduleItem: (b: unknown) => post("/api/schedule/items", b),
+  updateScheduleItem: (id: number, b: unknown) => call("PATCH", `/api/schedule/items/${id}`, b),
+  removeScheduleItem: (id: number) => call("DELETE", `/api/schedule/items/${id}`),
   approve: (id: number, b: { edited_text?: string; note?: string } = {}) => post(`/api/approvals/${id}/approve`, b),
   reject: (id: number, note?: string) => post(`/api/approvals/${id}/reject`, { note }),
   escalations: (status = "open") => get<unknown[]>(`/api/escalations?status=${encodeURIComponent(status)}`),
@@ -96,17 +107,9 @@ export const api = {
   production: () => get<unknown[]>("/api/schedule/production"),
   summaryPreview: () => get<unknown>("/api/summary/preview"),
   sendSummary: () => post("/api/summary/send-now"),
-  // Added by A on 12 Dec (FR-SCH-7, FR-BI-7, FR-CAT-5, FR-SCH-6)
+  // Added by A on 12 Dec (FR-SCH-7, FR-BI-7, FR-SCH-6)
   atRisk: () => get<{ order_id: number; deadline: string; reason: string }[]>("/api/schedule/at-risk"),
   seasonal: () => get<unknown>("/api/dashboard/seasonal"),
-  catalogDraftFromPhoto: async (file: File) => {
-    const fd = new FormData(); fd.append("file", file);
-    const token = session()?.token;
-    const res = await fetch(`${API_URL}/api/catalog/draft-from-photo`, { method: "POST", body: fd, headers: token && !token.startsWith("demo-") ? { Authorization: `Bearer ${token}` } : {} });
-    if (!res.ok) throw new ApiError(res.status, await res.text());
-    return (await res.json()) as { items: unknown[]; generated_by: string; source_uri: string; note: string };
-  },
-  catalogDraftSave: (items: unknown[]) => post<{ created: unknown[]; skipped: unknown[] }>("/api/catalog/draft/save", { items }),
   reservations: (f: { day?: string; days?: number } = {}) => get<unknown[]>(`/api/reservations${qs(f)}`),
   createReservation: (b: { customer_name: string; customer_phone?: string; party_size: number; when: string; table_number?: string; notes?: string }) => post("/api/reservations", b), // 409 -> detail.next_available
 };

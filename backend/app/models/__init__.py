@@ -16,6 +16,7 @@ from app.models.core import (  # noqa: F401
     RecipeLine,
     StockLog,
 )
+from app.models.ops import Delivery, ProductionItem  # noqa: F401,E402
 
 try:  # optional restaurant CCTV module (NFR-MAIN-4: removable)
     from app.models.cctv import Staff, Table, TableSession  # noqa: F401
