@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Sat 12 Dec, ~03:15 — A: **voice notes work end to end** with C's local Whisper (English clip → order read-back → confirmed, ~9 s on a laptop CPU). Fixed: PyAV 17+ breaks faster-whisper (pinned `av<17`); old databases now get new columns automatically (was crashing every bot message after the catalog-photo change). **200 tests pass.**
+**Last updated:** Sat 12 Dec, ~08:05 — A: **sign-up flow** replaces the fixed PIN + business switcher (mock accounts, see below). Frontend ↔ backend integration checked end to end (all screens, simulator order → board → status change → approval → customer message; payment card). Live WhatsApp back on a new tunnel. **206 backend + 22 frontend tests pass.**
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -15,7 +15,7 @@
 | Inventory, capacity (base version) | A → C | ✅ Base done; C to extend |
 | Tests | A, C | ✅ 199 passing |
 | Outbound catalog photos (bot sends product images) | C | ✅ Merged to `main` (hybrid FR-BOT-11; Meta uploads photo bytes) |
-| Frontend (all screens) | B | 🟡 All screens built on mock data (`frontend/`); wiring to the API next |
+| Frontend (all screens) | B, A | ✅ All screens read the live API; sign-up flow (mock accounts) with per-business-type pages |
 | 60-day demo history seed | C | ✅ Done (`seed/history.py`) |
 | Finance, dashboard, insights, production schedule, daily summary | C | ✅ Done (`services/analytics.py`, `jobs/extra.py`) |
 | AWS access (Bedrock, S3, Transcribe), WhatsApp number | C | ✅ Bedrock (Nova Lite) + S3 verified live 11 Dec · ✅ WhatsApp live via **Meta Cloud API** 12 Dec (Twilio not available in Pakistan) · voice notes via **Whisper** (DEC #30), off Transcribe |
@@ -56,6 +56,12 @@ In `/docs`, call `POST /api/auth/login` with `{"pin": "1234"}`, click **Authoriz
 6. `cake ki pic bhej dein` → escalated; check `GET /api/escalations`
 
 Run all tests: `powershell -File dev.ps1 test`
+
+## Sign-up flow (added 12 Dec, A)
+- Landing → **Get started** → pick business type (home bakery / restaurant; shop "coming soon") → name, business name, email, password → **Create account** loads that type's demo history under that name → dashboard with only that type's pages
+- Owner login: email + password. Staff: PIN pad (`0000`)
+- **Mocked:** account lives in the browser (`frontend/src/lib/account.ts`); the backend session still uses the demo owner PIN. Signing up = demo data reset, so for the video: sign up once on camera, same browser throughout
+- Business switcher removed (sidebar, Settings, setup wizard)
 
 ## Person A: backend and bot (Shiham)
 
@@ -98,7 +104,7 @@ Run all tests: `powershell -File dev.ps1 test`
 
 **Done** (Sat 12 Dec, ~02:30)
 - `frontend/`: Vite + React 19 + TS + Tailwind v4 + shadcn/ui + TanStack Router/Query + @dnd-kit. Runs on :5173 (`cd frontend && npm install && npm run dev`)
-- Every UI-2 screen plus login (owner PIN 1234 / staff PIN 0000), chat simulator with demo script, inbox with bot-reasoning panel, sticky-note order board + list + detail, calendar, schedule & capacity, approvals with notes, notifications + "sent on WhatsApp" log, customers, inventory, products & recipes, finance, bot decision log, settings, bakery pack, restaurant floor, waiter / counter screen at `/staff`
+- Every UI-2 screen plus login (now email + password via the sign-up flow; staff PIN 0000), chat simulator with demo script, inbox with bot-reasoning panel, sticky-note order board + list + detail, calendar, schedule & capacity, approvals with notes, notifications + "sent on WhatsApp" log, customers, inventory, products & recipes, finance, bot decision log, settings, bakery pack, restaurant floor, waiter / counter screen at `/staff`
 - Screen → requirement map in `frontend/README.md`
 
 **Mocked**

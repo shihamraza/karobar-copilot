@@ -15,11 +15,23 @@ powershell -File dev.ps1 test
 ```
 Mac/Linux: `make setup && make seed && make dev`.
 
+Frontend (second terminal): `cd frontend && npm install && npm run dev` → http://localhost:5173
+
+## Using the app
+1. **Landing page** → **Get started** (or **Log in** if you already have an account).
+2. **Sign up, step 1: choose your business type.** Home bakery or Restaurant (Shop is marked *coming soon*). The type decides which tools you get.
+3. **Sign up, step 2: your details.** Your name, business name, email and password.
+4. **Create account.** The business is set up with ~60 days of sample history under the name you gave, and the dashboard opens with **only that business type's pages**: a bakery gets cake details, advances, pickup slots and the baking schedule; a restaurant gets floor & tables, reservations, the waiter screen and the optional camera.
+5. **Log in later** with email + password. Waiters and counter staff use the **staff PIN** (`0000` by default) on the same page.
+6. Customers order over **WhatsApp** (or the built-in **Chat simulator**); confirmed orders land on the **Order board**, risky actions wait in **Approvals**, and payment screenshots arrive as **Payment to verify** cards.
+
+> **Demo version:** accounts are mocked. The account is kept in the browser you signed up in, and the frontend opens the backend session with the demo owner PIN (`OWNER_PIN`, default `1234`). Signing up again **resets the demo data**. Real accounts would replace `frontend/src/lib/account.ts`.
+
 ## Layout
 - `backend/app/bot`: conversation engine
 - `nlp`: language, intent, numbers, times, extraction, templates
 - `channels`: simulator, WhatsApp, Instagram stub
-- `aws`: Bedrock, S3, Transcribe, Rekognition, each with a mock
+- `aws`: Bedrock, S3, transcription (Whisper / Transcribe), each with a mock
 - `services`: orders, approvals, escalations, inventory, capacity, notifications
 - `routers`: REST API
 - `seed`: demo data
@@ -31,7 +43,7 @@ Mac/Linux: `make setup && make seed && make dev`.
 ## AWS services and why
 - **Amazon Bedrock** (Converse API): order extraction to schema-validated JSON, and dashboard insights. If Bedrock is unavailable or returns bad output, the bot falls back to the rule-based parser.
 - **Amazon S3**: voice notes, photos and menu images.
-- **Amazon Transcribe** (stretch): Urdu and English voice notes.
-- **Amazon Rekognition** (optional CCTV module): person detection only, with no face recognition.
+- **Voice notes**: transcribed with **Whisper** (on-box by default, Urdu + English). Amazon Transcribe remains an English-only option (`STT_PROVIDER=aws`); see DECISIONS #30.
+- **CCTV module** (optional, restaurants): person detection runs in the browser on the device camera; no face recognition, nothing recorded or uploaded.
 
 Real vs mocked: see `docs/TRACEABILITY.md`. Credits: `CREDITS.md`. Decisions: `DECISIONS.md`.
