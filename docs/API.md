@@ -32,7 +32,7 @@ Interactive docs while the server runs: http://localhost:8000/docs
 | Finance / dashboard | `GET /api/finance`, `/api/finance/debtors`, `/api/dashboard`, `/api/dashboard/insights`, `/api/dashboard/seasonal` (`enough_data`, `note`, `weekly[]`, `weekday_pattern[]`, `spike_days[]`) |
 | Schedule | `GET /api/schedule/capacity`, `GET /api/schedule/production`, `GET /api/schedule/at-risk` (orders whose deadline can't be met given capacity: `order_id`, `deadline`, `reason`) |
 | Reservations (restaurant) | `POST /api/reservations {customer_name, customer_phone?, party_size, when, table_number?, notes?}` (409 with `detail.next_available` when the slot is full), `GET /api/reservations?day=&days=`. They appear on the board as dine-in orders with `items_summary` "Table reservation for N" |
-| Settings | `GET/PATCH /api/settings`, `POST /api/demo/reset {preset}` |
+| Settings | `GET/PATCH /api/settings`, `POST /api/demo/reset {preset, days?, clean?, name?}` (`clean: true` = empty business of that type under `name`, used for new sign-ups; otherwise the preset's demo data) |
 | Debug | `GET /api/debug/decisions` |
 
 ## Hooks for C

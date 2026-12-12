@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { DEMO_PINS, login, saveSession, type Role } from "@/lib/auth";
 import { useDataSource } from "@/lib/data-source";
-import { getAccount, hashPassword, openOwnerSession, syncBusiness } from "@/lib/account";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD, checkPassword, findAccount, getAccount, openOwnerSession, saveAccount, syncBusiness } from "@/lib/account";
 import { useStore } from "@/lib/store";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -39,21 +39,20 @@ function LoginPage() {
   const [email, setEmail] = useState(() => getAccount()?.email ?? "");
   const [password, setPassword] = useState("");
   const [ownerError, setOwnerError] = useState("");
-  const ownerSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const acct = getAccount();
-    if (!acct) return setOwnerError("No account on this device yet. Create one first.");
-    const hashOk = acct.passwordHash ? acct.passwordHash === (await hashPassword(email, password)) : password.length >= 8;
-    if (email.trim().toLowerCase() !== acct.email || !hashOk) return setOwnerError("Email or password didn't match.");
+  const ownerLogin = async (em: string, pw: string) => {
+    const acct = findAccount(em);
+    if (!acct || !(await checkPassword(acct, em, pw))) return setOwnerError("Email or password didn't match.");
     setBusy(true);
     try {
       await openOwnerSession(mode);
       await syncBusiness(mode, acct); // always open the account's own business type and name
+      saveAccount(acct);
       if (mode === "mock" && store.biz !== acct.biz) store.setBiz(acct.biz);
       qc.clear();
       go();
     } catch { setOwnerError("Couldn't reach the server. Is the backend running?"); } finally { setBusy(false); }
   };
+  const ownerSubmit = (e: React.FormEvent) => { e.preventDefault(); void ownerLogin(email, password); };
   const press = (d: string) => {
     setError(false);
     const next = (pin + d).slice(0, 4);
@@ -82,6 +81,19 @@ function LoginPage() {
             {ownerError ? <p className="text-sm text-destructive" role="alert">{ownerError}</p> : null}
             <Button type="submit" className="h-11" disabled={busy}>{busy ? <Loader2 className="animate-spin" /> : <LogIn />} Log in</Button>
             <p className="text-center text-sm text-muted-foreground">New to Karobar Copilot? <Link to="/signup" className="font-medium text-primary">Create an account</Link></p>
+            <div className="border-t border-border pt-4">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Or try a demo account <span className="normal-case tracking-normal">(60 days of sample data)</span></p>
+              <div className="mt-2 grid gap-1.5">
+                {DEMO_ACCOUNTS.map((a) => (
+                  <button key={a.email} type="button" disabled={busy} onClick={() => { setEmail(a.email); setPassword(DEMO_PASSWORD); setOwnerError(""); void ownerLogin(a.email, DEMO_PASSWORD); }}
+                    className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-left text-sm hover:bg-muted disabled:opacity-60">
+                    <span className="font-medium">{a.businessName}</span>
+                    <span className="text-xs text-muted-foreground">{a.email}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">Password for all three: <code>{DEMO_PASSWORD}</code></p>
+            </div>
           </form>
         ) : (
         <form onSubmit={(e) => { e.preventDefault(); submit(pin); }}>

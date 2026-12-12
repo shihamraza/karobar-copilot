@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { openOwnerSession, provisionBusiness, saveAccount } from "@/lib/account";
 import { useDataSource } from "@/lib/data-source";
 import { useStore } from "@/lib/store";
-import { hashPassword } from "@/lib/account";
+import { findAccount, hashPassword } from "@/lib/account";
 import type { BizType } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +41,7 @@ function SignupPage() {
     if (!/^\S+@\S+\.\S+$/.test(f.email)) return setError("Enter a valid email address.");
     if (f.password.length < 8) return setError("Password needs at least 8 characters.");
     if (f.password !== f.confirm) return setError("Passwords don't match.");
+    if (findAccount(f.email)) return setError("An account with this email already exists. Log in instead.");
     const account = { username: f.username.trim(), businessName: f.businessName.trim(), email: f.email.trim().toLowerCase(), biz, createdAt: new Date().toISOString(), passwordHash: await hashPassword(f.email, f.password) };
     setBusy(true);
     try {
@@ -49,7 +50,7 @@ function SignupPage() {
       saveAccount(account);
       if (mode === "mock" && store.biz !== biz) store.setBiz(biz);
       qc.clear(); // drop the previous business's cached data so the dashboard never flashes it
-      void navigate({ to: "/app" });
+      void navigate({ to: mode === "api" ? "/app/setup" : "/app" }); // a clean sheet starts with the setup wizard
     } catch {
       setError("Couldn't reach the server. Is the backend running?");
     } finally { setBusy(false); }
@@ -96,7 +97,7 @@ function SignupPage() {
               <Field label="Confirm password" id="confirm"><input id="confirm" type="password" required autoComplete="new-password" value={f.confirm} onChange={set("confirm")} className={INPUT} /></Field>
             </div>
             {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
-            <p className="text-xs text-muted-foreground">Demo version: your account stays in this browser and the business starts with sample data.</p>
+            <p className="text-xs text-muted-foreground">Demo version: your account stays in this browser. Your business starts empty; to see sample data, log in with a demo account.</p>
             <div className="flex items-center justify-between">
               <Button type="button" variant="ghost" onClick={() => setStep(1)}><ArrowLeft /> Back</Button>
               <Button type="submit" disabled={busy}>{busy ? <><Loader2 className="animate-spin" /> Setting up your ledger…</> : <>Create account <ArrowRight /></>}</Button>

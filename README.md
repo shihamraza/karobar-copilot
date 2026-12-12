@@ -21,8 +21,8 @@ Frontend (second terminal): `cd frontend && npm install && npm run dev` → http
 1. **Landing page** → **Get started** (or **Log in** if you already have an account).
 2. **Sign up, step 1: choose your business type.** Home bakery, Restaurant or General store. The type decides which tools you get.
 3. **Sign up, step 2: your details.** Your name, business name, email and password.
-4. **Create account.** The business is set up with ~60 days of sample history under the name you gave, and the dashboard opens with **only that business type's pages**: a bakery gets cake details, advances, pickup slots and the baking schedule; a restaurant gets floor & tables, reservations, the waiter screen and the optional camera; a general store gets the core tools (orders, stock per item, delivery, udhaar) and the counter screen.
-5. **Log in later** with email + password. Waiters and counter staff use the **staff PIN** (`0000` by default) on the same page.
+4. **Create account.** A new account starts with a **clean sheet**: an empty business of that type under the name you gave, opening on the setup wizard (add products, contacts, a test order). The dashboard shows **only that business type's tools**.
+5. **Log in later** with email + password. **To see sample data, use a demo account** (one-click buttons on the login page, password `demo1234`): `bakery@demo.karobar` (Meethi Bakery), `restaurant@demo.karobar` (Karahi Corner), `store@demo.karobar` (Noor General Store), each with ~60 days of history. Waiters and counter staff use the **staff PIN** (`0000` by default) on the same page.
 6. Customers order over **WhatsApp** (or the built-in **Chat simulator**); confirmed orders land on the **Order board**, risky actions wait in **Approvals**, and payment screenshots arrive as **Payment to verify** cards.
 
 > **Demo version:** accounts are mocked. The account is kept in the browser you signed up in, and the frontend opens the backend session with the demo owner PIN (`OWNER_PIN`, default `1234`). Signing up again **resets the demo data**. Real accounts would replace `frontend/src/lib/account.ts`.

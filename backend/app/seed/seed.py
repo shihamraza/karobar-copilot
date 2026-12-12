@@ -57,6 +57,19 @@ def seed_core(db: Session, preset: str = "home_bakery") -> Business:
     return biz
 
 
+def reset_clean(preset: str = "home_bakery", name: str | None = None) -> dict:
+    """A clean sheet for a newly signed-up account: just the business row with the type's default
+    settings (hours, capacity, languages). No products, stock, customers, orders or chats."""
+    reset_database()
+    with SessionLocal() as db:
+        cfg = {**BUSINESSES[preset], "payment_instructions": ""}
+        if name:
+            cfg["name"] = name
+        db.add(Business(id=1, is_demo=True, currency="PKR", timezone="Asia/Karachi", **cfg))
+        db.commit()
+    return {"preset": preset, "clean": True, "days": 0, "history": False, "threads": 0, "approvals": 0, "deliveries": 0}
+
+
 def reset_demo(preset: str = "home_bakery", days: int = 60) -> dict:
     reset_database()
     with SessionLocal() as db:

@@ -35,7 +35,7 @@ export const api = {
   counts: () => get<Record<string, number>>("/api/counts"),
   settings: () => get<unknown>("/api/settings"),
   updateSettings: (b: unknown) => patch<unknown>("/api/settings", b),
-  resetDemo: (preset: "home_bakery" | "restaurant" | "general") => post("/api/demo/reset", { preset }),
+  resetDemo: (preset: "home_bakery" | "restaurant" | "general", opts: { clean?: boolean; name?: string } = {}) => post("/api/demo/reset", { preset, ...opts }),
   decisions: () => get<unknown[]>("/api/debug/decisions"),
   // Simulator (main demo screen)
   simulatorCustomers: () => get<unknown[]>("/api/simulator/customers"),

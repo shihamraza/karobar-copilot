@@ -180,7 +180,7 @@
           "admin"
         ],
         "summary": "Demo Reset",
-        "description": "Wipe and re-seed demo data (FR-DEMO-4).",
+        "description": "Wipe and re-seed demo data (FR-DEMO-4). `clean: true` gives an empty business of that type instead.",
         "operationId": "demo_reset_api_demo_reset_post",
         "parameters": [
           {
@@ -6412,6 +6412,23 @@
             "minimum": 0.0,
             "title": "Days",
             "default": 60
+          },
+          "clean": {
+            "type": "boolean",
+            "title": "Clean",
+            "default": false
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
         "type": "object",

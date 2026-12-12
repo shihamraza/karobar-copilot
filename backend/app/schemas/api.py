@@ -649,6 +649,8 @@ class SummaryOut(BaseModel):
 class DemoResetIn(BaseModel):
     preset: Literal["home_bakery", "restaurant", "general"] = "home_bakery"
     days: int = Field(default=60, ge=0, le=120)
+    clean: bool = False  # true: empty business of this type (new sign-up), no demo data
+    name: Optional[str] = Field(default=None, max_length=120)  # business name (used with clean)
 
 
 class HealthOut(BaseModel):

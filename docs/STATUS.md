@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Sat 12 Dec, ~09:00 — A: sign-up re-tested on top of B's PR #4 (all three types, login, all 14 owner pages incl. new Deliveries/Schedule: no failed API calls). Fixes: **login now checks the password** (salted hash kept in the browser, never the password); business name shows at once after sign-up; **faster demo reset** (restaurant history 14 s → 3 s, same data; sign-up ≈ 1 s bakery / 3.5 s general / 4–6 s restaurant). Earlier today: login opens the account's own business type + name, General store preset, full demo run passed.
+**Last updated:** Sat 12 Dec, ~09:20 — A: **3 demo accounts + clean sheet for new sign-ups.** Login page has one-click demo accounts (password `demo1234`): `bakery@demo.karobar`, `restaurant@demo.karobar`, `store@demo.karobar`, each loading its type's 60-day demo data. A new sign-up gets an empty business of its type under its own name (`POST /api/demo/reset {clean: true, name}`) and opens on the setup wizard. Earlier today: password check, faster reset, login opens the account's own business, General store, full demo run passed.
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -62,6 +62,7 @@ Run all tests: `powershell -File dev.ps1 test`
 - Owner login: email + password, checked against a salted SHA-256 hash saved at sign-up (accounts made before this change accept any 8+ character password). Staff: PIN pad (`0000`)
 - **Mocked:** account lives in the browser (`frontend/src/lib/account.ts`); the backend session still uses the demo owner PIN. Signing up = demo data reset, so for the video: sign up once on camera, same browser throughout
 - Business switcher removed (sidebar, Settings, setup wizard)
+- **Demo accounts vs new accounts:** the 3 demo accounts (`DEMO_ACCOUNTS` in `account.ts`) load demo data; new sign-ups get a clean sheet. Accounts signed up in a browser are kept in a list there (`karobar.accounts`), so several can log in. The backend still holds **one business at a time**: switching accounts reloads (demo data for a demo account, an empty business for a new one), so a new account's own data is lost if another account logs in on the same server in between
 - **Login re-syncs the business to the account:** if the server's business type differs (someone else signed up with another type), it reloads that type's demo data (~10 s, wipes the server's current data); if only the name differs, it renames. Offline demo mode switches to the account's type. The name shown is always the one entered at sign-up
 - **General store:** backend preset `general` (`POST /api/demo/reset {"preset":"general"}`): 8 made-up kiryana products with per-item stock, 60-day history, demo chats, a pending approval. Gets core pages + Counter screen
 - Account lives in one browser at one address (port): record the video in one browser, and only one person signs up on a shared demo server

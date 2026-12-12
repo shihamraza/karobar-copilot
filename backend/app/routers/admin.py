@@ -54,9 +54,11 @@ def update_settings(body: S.BusinessUpdate, db: Session = Depends(get_db)):
 
 @router.post("/demo/reset", dependencies=[Depends(require_owner)])
 def demo_reset(body: S.DemoResetIn):
-    """Wipe and re-seed demo data (FR-DEMO-4)."""
-    from app.seed.seed import reset_demo
+    """Wipe and re-seed demo data (FR-DEMO-4). `clean: true` gives an empty business of that type instead."""
+    from app.seed.seed import reset_clean, reset_demo
 
+    if body.clean:
+        return reset_clean(body.preset, body.name)
     return reset_demo(body.preset, body.days)
 
 
