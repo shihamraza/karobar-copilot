@@ -3,12 +3,12 @@
 Status: **done** (built + exercised) · **partial** · **mocked** (works via mock in AWS_MOCK mode) · **contract** (API shape final, logic TODO) · **todo** · **skipped**
 Owner: A = backend & bot · B = frontend · C = AWS, data, ops features
 
-_Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; B's frontend is live and wired to the API (with mock fallback); 206 backend tests pass. UI cells below reflect the merged `frontend/` routes._
+_Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; 206 backend tests pass. Backend API is verified working (health, auth, conversations, messages all return over HTTP with CORS for :5173). B's frontend **screens are built**, but the **live API path is NOT yet verified end-to-end** — the app currently shows mock-store data in practice. "UI" below means the screen exists; it does not yet certify live wiring. WhatsApp messages do not appear because the local DB holds only simulator data (no WhatsApp conversations)._
 
 ## Channels (FR-CH)
 | ID | Pri | Status | Owner | Where |
 |---|---|---|---|---|
-| FR-CH-1 | M | done (API + UI) | A/B | `routers/conversations.py` (`/api/simulator/*`); UI `routes/app.simulator.tsx` |
+| FR-CH-1 | M | done (API) · UI built, live wiring unverified | A/B | `routers/conversations.py` (`/api/simulator/*`); UI `routes/app.simulator.tsx` |
 | FR-CH-2 | M | done | A | `channels/base.py`, `channels/__init__.py` |
 | FR-CH-3 | S | done: **live** via Meta Cloud API (test number, signature checks, real phone round-trip 12 Dec) | A | `channels/whatsapp.py`, `routers/webhooks.py` |
 | FR-CH-4 | C | done: WhatsApp voice/photo fetched and stored in S3 | A | `channels/whatsapp.py::fetch_media` |
@@ -31,8 +31,8 @@ _Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; B'
 | FR-BOT-11 | M | done | A | `bot/engine.py` (ESCALATING_INTENTS, unknown items, conf < 0.6, unanswerable). Hybrid photo split (DEC-28): specific/custom photo → escalate; generic "show me the menu" → `show_catalog` sends catalog photos (`_send_catalog`) |
 | FR-BOT-12 | M | done | A | templates `escalated*` |
 | FR-BOT-13 | M | done | A | `bot/engine.py::_confirm_draft` + `services/capacity.py` |
-| FR-BOT-14 | S | done (API + UI) | A/B | `/api/conversations/{id}/reply`, `/pause`; UI inbox owner reply + pause/resume (`routes/app.inbox.tsx`) |
-| FR-BOT-15 | S | done (API + UI) | A/B | `Message.detected_language/intent/extracted/confidence/parser`; UI collapsible "Why Copilot acted" panel (`routes/app.inbox.tsx`) |
+| FR-BOT-14 | S | done (API) · UI built, live wiring unverified | A/B | `/api/conversations/{id}/reply`, `/pause`; UI inbox owner reply + pause/resume (`routes/app.inbox.tsx`) |
+| FR-BOT-15 | S | done (API) · UI built, live wiring unverified | A/B | `Message.detected_language/intent/extracted/confidence/parser`; UI collapsible "Why Copilot acted" panel (`routes/app.inbox.tsx`) |
 | FR-BOT-16 | C | code done; mock offline (sidecar), live via Whisper (Urdu+English), replacing blocked Transcribe | A/C | `aws/transcribe.py` (STT_PROVIDER=local default / groq / aws), `/api/simulator/voice` |
 | FR-BOT-17 | S | done | A | `aws/bedrock.py` (retry once → None) → rules; errors → escalation |
 | FR-BOT-18 | S | done | A | `bot/engine.py::_propose_change`, cancel flow |
@@ -44,12 +44,12 @@ _Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; B'
 | FR-ORD-1 | M | done | A | `models/core.py::Order/OrderItem` |
 | FR-ORD-2 | M | done | A | `services/orders.py::TRANSITIONS, change_status` |
 | FR-ORD-3 | M | done | A | `services/orders.py::change_status` (OrderEvent) |
-| FR-ORD-4 | M | done (API + UI) | B | `POST /api/orders/{id}/status`, `allowed_transitions`; UI drag-and-drop board (@dnd-kit, `routes/app.orders.tsx`) |
-| FR-ORD-5 | M | done (API + UI) | B | `serializers.py::order_out` (`is_overdue`, `is_due_soon`, `items_summary`); UI "Late"/"Due soon" stamps on cards |
-| FR-ORD-6 | M | done (API + UI) | B | `GET /api/orders/{id}` (OrderDetail); UI order detail view |
-| FR-ORD-7 | S | done (API + UI) | B | `GET /api/orders?status&channel&payment_status&q&date_from&date_to`; UI status/payment/date filters + search |
-| FR-ORD-8 | S | done (API + UI) | B | orders with `date_from/date_to`; UI `routes/app.calendar.tsx` |
-| FR-ORD-9 | S | done (API + UI) | A/B | `POST /api/orders`, `PATCH /api/orders/{id}`; UI manual create/edit |
+| FR-ORD-4 | M | done (API) · UI built, live wiring unverified | B | `POST /api/orders/{id}/status`, `allowed_transitions`; UI drag-and-drop board (@dnd-kit, `routes/app.orders.tsx`) |
+| FR-ORD-5 | M | done (API) · UI built, live wiring unverified | B | `serializers.py::order_out` (`is_overdue`, `is_due_soon`, `items_summary`); UI "Late"/"Due soon" stamps on cards |
+| FR-ORD-6 | M | done (API) · UI built, live wiring unverified | B | `GET /api/orders/{id}` (OrderDetail); UI order detail view |
+| FR-ORD-7 | S | done (API) · UI built, live wiring unverified | B | `GET /api/orders?status&channel&payment_status&q&date_from&date_to`; UI status/payment/date filters + search |
+| FR-ORD-8 | S | done (API) · UI built, live wiring unverified | B | orders with `date_from/date_to`; UI `routes/app.calendar.tsx` |
+| FR-ORD-9 | S | done (API) · UI built, live wiring unverified | A/B | `POST /api/orders`, `PATCH /api/orders/{id}`; UI manual create/edit |
 | FR-ORD-10 | S | done | A | `services/approvals.py::draft_status_update` |
 | FR-ORD-11 | S | done | A | `POST /api/orders/{id}/assign-rider` → approval |
 | FR-ORD-12 | M | done | A | `POST /api/orders/{id}/payment` |
@@ -59,7 +59,7 @@ _Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; B'
 | ID | Pri | Status | Owner | Where |
 |---|---|---|---|---|
 | FR-CUS-1 | M | done | A | `bot/engine.py::handle_inbound` |
-| FR-CUS-2 | S | done (API + UI) | B | `GET /api/customers/{id}`; UI customer list/detail with balance, spent, owes filter, search (`routes/app.customers.tsx`) |
+| FR-CUS-2 | S | done (API) · UI built, live wiring unverified | B | `GET /api/customers/{id}`; UI customer list/detail with balance, spent, owes filter, search (`routes/app.customers.tsx`) |
 | FR-CUS-3 | S | done | A | `serializers.py::customer_out` (repeat, vip, owes) |
 | FR-CUS-4 | S | done (API) | B | `GET /api/customers?owes=true` |
 | FR-CUS-5 | S | done (API) | B | `PATCH /api/customers/{id}` |
@@ -67,15 +67,15 @@ _Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; B'
 ## Notifications & approvals (FR-APP)
 | ID | Pri | Status | Owner | Where |
 |---|---|---|---|---|
-| FR-APP-1 | M | done (API + UI) | B | `/api/notifications`, `/api/counts`; UI notification centre with unread bell + links (`routes/app.tsx`) |
+| FR-APP-1 | M | done (API) · UI built, live wiring unverified | B | `/api/notifications`, `/api/counts`; UI notification centre with unread bell + links (`routes/app.tsx`) |
 | FR-APP-2 | M | done | A | `services/escalations.py` |
 | FR-APP-3 | M | done | A | `services/approvals.py` (RISKY_TYPES) |
-| FR-APP-4 | M | done (API + UI) | B | `/api/approvals/{id}/approve` (`edited_text`), `/reject`; UI Approve / edit-then-approve / Reject (`routes/app.approvals.tsx`) |
+| FR-APP-4 | M | done (API) · UI built, live wiring unverified | B | `/api/approvals/{id}/approve` (`edited_text`), `/reject`; UI Approve / edit-then-approve / Reject (`routes/app.approvals.tsx`) |
 | FR-APP-5 | M | done | A | `approvals.approve/reject` + AuditLog |
 | FR-APP-6 | M | done | A | engine has no path to risky executors; tests |
 | FR-APP-7 | S | partial (escalation, low stock, capacity, due-soon done; CCTV todo) | A/C | `jobs/scheduler.py`, `services/*` |
 | FR-APP-8 | S | done | A | `POST /api/escalations/{id}/resolve` (linked by conversation_id) |
-| FR-APP-9 | S | done (API + UI) | B | `GET /api/conversations` (unread_count, has_open_escalation, bot_paused); UI inbox all/unread/escalated/paused filters + markers |
+| FR-APP-9 | S | done (API) · UI built, live wiring unverified | B | `GET /api/conversations` (unread_count, has_open_escalation, bot_paused); UI inbox all/unread/escalated/paused filters + markers |
 
 ## Scheduling & capacity (FR-SCH)
 | ID | Pri | Status | Owner | Where |
@@ -86,7 +86,7 @@ _Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; B'
 | FR-SCH-4 | S | done | A/C | `capacity.after_confirm_check`, `GET /api/schedule/capacity` |
 | FR-SCH-5 | S | done | A | `capacity.next_available` used by the bot |
 | FR-SCH-6 | C | done | A | `routers/reservations.py` (`POST/GET /api/reservations`, consumes capacity) |
-| FR-SCH-7 | S | done (API + UI) | A/B | `capacity.at_risk`, `GET /api/schedule/at-risk`, "Overbooked" ping; UI at-risk / over-capacity list (`routes/app.schedule.tsx`) |
+| FR-SCH-7 | S | done (API) · UI built, live wiring unverified | A/B | `capacity.at_risk`, `GET /api/schedule/at-risk`, "Overbooked" ping; UI at-risk / over-capacity list (`routes/app.schedule.tsx`) |
 
 ## Inventory (FR-INV) — owner C (A wrote the base)
 | ID | Pri | Status | Where |
@@ -108,11 +108,11 @@ _Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; B'
 | FR-FIN-3, FR-FIN-4 | S | done | `services/analytics.py::debtors`, `GET /api/finance/debtors` + customer balances |
 | FR-FIN-5 | C | done | `services/analytics.py::product_profit`, `GET /api/finance/products` |
 | FR-FIN-6 | S | done (by design) | no tax/wages/rent fields |
-| FR-BI-1, FR-BI-2 | M | done (API + UI) | `services/analytics.py::dashboard`, `GET /api/dashboard`; UI revenue-vs-profit chart + top products (`routes/app.index.tsx`) |
-| FR-BI-3..5 | S | done (API + UI) | `GET /api/dashboard` (orders_by_hour/weekday, new/repeat, AOV); UI by-hour/weekday + 7/14/30-day range selector |
+| FR-BI-1, FR-BI-2 | M | done (API) · UI built, live wiring unverified | `services/analytics.py::dashboard`, `GET /api/dashboard`; UI revenue-vs-profit chart + top products (`routes/app.index.tsx`) |
+| FR-BI-3..5 | S | done (API) · UI built, live wiring unverified | `GET /api/dashboard` (orders_by_hour/weekday, new/repeat, AOV); UI by-hour/weekday + 7/14/30-day range selector |
 | FR-BI-6 | S | done (rules fallback; Bedrock when `AWS_MOCK=false`) | `services/analytics.py::insights` |
 | FR-BI-7 | C | done (API) | `analytics.seasonal`, `GET /api/dashboard/seasonal` (finds the seeded Eid rush) |
-| FR-BI-8 | M | done (API + UI) | `GET /api/dashboard` (`has_demo_data`); UI "demo data" label shown on the dashboard |
+| FR-BI-8 | M | done (API) · UI built, live wiring unverified | `GET /api/dashboard` (`has_demo_data`); UI "demo data" label shown on the dashboard |
 | FR-SUM-1 | S | done | `services/analytics.py::summary_text`, `GET /api/summary/preview` |
 | FR-SUM-2 | S | done | `POST /api/summary/send-now` → owner channel + notification |
 | FR-SUM-3 | S | done | `jobs/extra.py::register` (cron at Business.summary_time) |
@@ -120,15 +120,15 @@ _Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; B'
 ## Catalog, packs, demo data, access
 | ID | Pri | Status | Owner | Where |
 |---|---|---|---|---|
-| FR-CAT-1 | M | done (API + UI) | A/B | `/api/products`; UI products with aliases/price/cost (`routes/app.catalog.tsx`) |
-| FR-CAT-2 | S | done (API + UI) | B | `/api/recipes`; UI recipes (`routes/app.catalog.tsx`) |
-| FR-CAT-3 | M | done (API + UI) | B | `GET/PATCH /api/settings`; UI settings: name, timezone, capacity, currency, contacts (`routes/app.settings.tsx`) |
+| FR-CAT-1 | M | done (API) · UI built, live wiring unverified | A/B | `/api/products`; UI products with aliases/price/cost (`routes/app.catalog.tsx`) |
+| FR-CAT-2 | S | done (API) · UI built, live wiring unverified | B | `/api/recipes`; UI recipes (`routes/app.catalog.tsx`) |
+| FR-CAT-3 | M | done (API) · UI built, live wiring unverified | B | `GET/PATCH /api/settings`; UI settings: name, timezone, capacity, currency, contacts (`routes/app.settings.tsx`) |
 | FR-CAT-4 | S | done | A | Business.auto_send_status_updates |
 | FR-CAT-5 | C | done (API); verified live with Nova Lite vision | A | `POST /api/catalog/draft-from-photo`, `/api/catalog/draft/save` |
 | FR-CAT-6, FR-CAT-7 | S | partial (Business.type, enabled_modules; UI hiding = B) | B | |
 | FR-PACK-1 | S | done: flavour, size/weight, message on cake, reference photo (photo sent during an order) | A | `Order.pack_fields` |
 | FR-PACK-2 | S | done (advance %), slots via capacity | A | `_payment_line`, Business.advance_percent |
-| FR-PACK-3 | S | done (API + UI) | B | API `POST /api/orders` with table_number, staff PIN; UI waiter/counter screen (`routes/staff.tsx`) |
+| FR-PACK-3 | S | done (API) · UI built, live wiring unverified | B | API `POST /api/orders` with table_number, staff PIN; UI waiter/counter screen (`routes/staff.tsx`) |
 | FR-PACK-4 | C | todo | C | |
 | FR-DEMO-1 | M | done | C | `seed/seed.py` + `seed/history.py::generate` (60-day orders, payments, events) |
 | FR-DEMO-2 | M | done | A | `seed/catalogs.py` (home_bakery, restaurant) |
@@ -199,12 +199,12 @@ _Last updated: 12 Dec 2026 — all four workstream branches merged to `main`; B'
 ## Acceptance scenarios
 | ID | Status |
 |---|---|
-| AC-1 | done — backend (`tests/test_acceptance.py`; 206 tests pass) + wired UI (simulator → read-back → confirm → board) |
-| AC-2 | done — backend + UI (stock deduction, low-stock alert, shopping list screen) |
-| AC-3 | done — backend + UI (preserved under the DEC-28 hybrid split: a specific/custom photo request still escalates; `tests/test_catalog_images.py`, `tests/test_acceptance.py::test_ac3_photo_request_escalates`) |
-| AC-4 | done — backend + UI (approval queue: Approve / edit / Reject) |
-| AC-5 | done — backend + UI (status moves record events and draft a customer update) |
-| AC-6 | done — backend (dashboard, finance, insights rules-fallback, Demo badge; `tests/test_analytics.py`) + UI (revenue-vs-profit chart, top products, insights, demo label) |
+| AC-1 | backend done (`tests/test_acceptance.py`; 206 tests pass); UI screen built, live end-to-end run NOT yet verified |
+| AC-2 | backend done; UI screen built, live run not yet verified |
+| AC-3 | backend done (preserved under the DEC-28 hybrid split: a specific/custom photo request still escalates; `tests/test_catalog_images.py`, `tests/test_acceptance.py::test_ac3_photo_request_escalates`); UI live run not yet verified |
+| AC-4 | backend done; UI approval screen built, live run not yet verified |
+| AC-5 | backend done; UI live run not yet verified |
+| AC-6 | backend done (dashboard, finance, insights rules-fallback, Demo badge; `tests/test_analytics.py`); UI built, live run not yet verified |
 | AC-7 | backend done (bot offers next slot; owner alert) |
 | AC-8 | code done (Whisper, Urdu+English; local default = no key, or groq); mock offline via sidecar. `tests/test_transcribe.py` |
 | AC-9 | done in browser (B): live or staged camera → occupied after N checks → staff ping → owner alert → waiter's tap stops the timer; the waiter takes the dine-in order on the staff screen and it joins the board. Backend persistence needs C's `routers/cctv.py`. `frontend/e2e/cctv.spec.ts` |
