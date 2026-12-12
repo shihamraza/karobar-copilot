@@ -183,8 +183,7 @@ def generate(db: Session, preset: str, days: int = 60) -> dict:
                 address=rng.choice(ADDRESSES) if fulfilment == "delivery" else "",
                 table_number=str(rng.randint(1, 12)) if fulfilment == "dine_in" else None,
             )
-            db.add(order)
-            db.flush()  # assign order.id for the item/event foreign keys
+            db.add(order)  # items/events attach through the relationships; one flush at the end (fast reset)
 
             for p in rng.sample(products, k=min(len(products), rng.choices([1, 2, 3], weights=[5, 3, 2], k=1)[0])):
                 variant = None
@@ -192,7 +191,7 @@ def generate(db: Session, preset: str, days: int = 60) -> dict:
                     variant = rng.choice(p.variants).get("name")
                 price, cost = price_cost[(p.id, variant)]
                 order.items.append(OrderItem(
-                    order_id=order.id, product_id=p.id, variant=variant, qty=_qty_for(p.unit, rng),
+                    product_id=p.id, variant=variant, qty=_qty_for(p.unit, rng),
                     unit_price_paisa=price, unit_cost_paisa=cost, business_id=biz.id, is_demo=True,
                 ))
             order_svc.recompute_totals(order)
@@ -210,8 +209,8 @@ def generate(db: Session, preset: str, days: int = 60) -> dict:
                 at = created_utc + timedelta(seconds=span * i / max(len(path), 1))
                 actor = "customer" if st in ("new", "cancelled") and i == len(path) - 1 else \
                         "bot" if st in ("new", "confirmed") else "owner"
-                db.add(OrderEvent(order_id=order.id, from_status=path[i - 1] if i else None,
-                                  to_status=st, actor=actor, at=at, business_id=biz.id, is_demo=True))
+                order.events.append(OrderEvent(from_status=path[i - 1] if i else None,
+                                               to_status=st, actor=actor, at=at, business_id=biz.id, is_demo=True))
                 if st == "confirmed":
                     order.confirmed_at = at
             order.status = path[-1]
