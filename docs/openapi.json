@@ -6400,7 +6400,8 @@
             "type": "string",
             "enum": [
               "home_bakery",
-              "restaurant"
+              "restaurant",
+              "general"
             ],
             "title": "Preset",
             "default": "home_bakery"

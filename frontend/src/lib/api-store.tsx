@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { API_URL, ApiError, api } from "./api";
 import { session } from "./auth";
 import { emptyConv, type Conv, type Draft, type Lang } from "./bot";
+import { accountNameFor } from "./account";
 import { BUSINESSES, DEMO_NOW, seedTables, type Approval, type BizType, type Channel, type Customer, type Escalation, type InventoryItem, type Message, type Order, type OrderItem, type Payment, type PaymentProof, type Product, type TableState, type Thread } from "./demo-data";
 import type { Fulfilment, Status } from "./orders";
 import { StoreCtx, type Analytics, type AttendLog, type NewOrder, type Notice, type OrderPatch, type Outbox, type Settings, type StockLog, type StockReason, type Store, type StoreState, type Zone } from "./store";
@@ -231,7 +232,7 @@ export function ApiStoreProvider({ children, bizHint }: { children: ReactNode; b
       analytics,
       s,
       biz,
-      business: { ...(BUSINESSES[biz] ?? BUSINESSES.general), name: b.name ?? BUSINESSES[biz]?.name },
+      business: { ...(BUSINESSES[biz] ?? BUSINESSES.general), name: accountNameFor(biz) ?? b.name ?? BUSINESSES[biz]?.name },
       orders, allProducts: products, products: products.filter((p) => p.active), inventory, approvals, escalations, threads, customers, outbox, notices, unreadNotices, conv,
 
       setBiz(next: BizType) {

@@ -18,6 +18,12 @@ BUSINESSES = {
         payment_instructions="", owner_contact="+920000000999", rider_contact="+920000000888",
         supported_languages=["en", "ur"], default_language="ur", enabled_modules=[],
     ),
+    "general": dict(
+        name="Noor General Store (Demo)", type="general", capacity_per_day=40, capacity_per_slot=None, slot_minutes=60,
+        opening_hour=9, closing_hour=23, advance_percent=0, delivery_fee_paisa=100 * R,
+        payment_instructions="JazzCash/Easypaisa 0300-0000000 (demo), or cash on delivery.", owner_contact="+920000000999",
+        rider_contact="+920000000888", supported_languages=["en", "ur"], default_language="ur", enabled_modules=[],
+    ),
 }
 
 # Snack items shared by both presets (Appendix B sample: "12 samosay aur 2 chai")
@@ -98,8 +104,30 @@ PRODUCTS = {
     ],
 }
 
+def _g(name, cat, price, unit, en, roman, ur, stock):
+    return dict(name=name, category=cat, price=price, unit=unit, aliases={"en": en, "roman": roman, "ur": ur},
+                recipe={stock: 1})
+
+
+PRODUCTS["general"] = [
+    _g("Atta 10kg Bag", "Grocery", 1450, "bag", ["atta", "flour", "atta bag", "flour bag"], ["aata", "atay ka thaila"], ["آٹا"], "Atta 10kg bags"),
+    _g("Basmati Rice 5kg", "Grocery", 2100, "bag", ["rice", "basmati", "rice bag"], ["chawal", "chawal ka thaila"], ["چاول"], "Rice 5kg bags"),
+    _g("Cooking Oil 1L", "Grocery", 620, "bottle", ["oil", "cooking oil", "ghee"], ["tel", "khana pakane ka tel"], ["تیل", "گھی"], "Cooking oil bottles"),
+    _g("Sugar 1kg", "Grocery", 170, "kg", ["sugar"], ["cheeni", "chini"], ["چینی"], "Sugar packs"),
+    _g("Tea Pack 450g", "Grocery", 950, "pack", ["tea", "tea pack", "patti"], ["chai ki patti", "chaye patti"], ["چائے کی پتی"], "Tea packs"),
+    _g("Milk Pack 1L", "Dairy", 230, "litre", ["milk", "milk pack"], ["doodh", "dudh"], ["دودھ"], "Milk packs"),
+    _g("Biscuits Family Pack", "Snacks", 180, "pack", ["biscuits", "biscuit", "cookies pack"], ["biskut", "biscut"], ["بسکٹ"], "Biscuit packs"),
+    _g("Soap Bar", "Household", 120, "piece", ["soap", "soap bar"], ["sabun", "saabun"], ["صابن"], "Soap bars"),
+]
+
 # name -> (quantity, unit, low_stock_threshold, reorder_quantity, cost_per_unit_rupees)
 INVENTORY = {
+    "general": {
+        "Atta 10kg bags": (25, "bag", 6, 20, 1250), "Rice 5kg bags": (12, "bag", 4, 10, 1800),
+        "Cooking oil bottles": (30, "bottle", 8, 24, 540), "Sugar packs": (40, "kg", 10, 40, 150),
+        "Tea packs": (15, "pack", 4, 12, 820), "Milk packs": (24, "litre", 8, 24, 205),
+        "Biscuit packs": (36, "pack", 10, 36, 140), "Soap bars": (48, "piece", 12, 48, 95),
+    },
     "home_bakery": {
         "Flour": (12, "kg", 3, 10, 160), "Sugar": (8, "kg", 2, 10, 170), "Eggs": (60, "piece", 18, 60, 30),
         "Butter": (3, "kg", 1, 3, 2200), "Cocoa powder": (0.35, "kg", 0.3, 1, 3000), "Fresh cream": (4, "litre", 1, 4, 900),

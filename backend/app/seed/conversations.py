@@ -16,6 +16,7 @@ from app.models import Approval, Conversation, Customer, Escalation, Message, Or
 # preset -> (item phrase per script, product name)
 ITEMS = {
     "home_bakery": {"roman": "2 dozen cupcakes", "en": "2 brownies", "ur": "ایک کلو پائن ایپل کیک", "name": "Cupcake"},
+    "general": {"roman": "2 atta bag", "en": "3 cooking oil", "ur": "دو کلو چینی", "name": "Atta 10kg Bag"},
     "restaurant": {"roman": "2 chicken biryani", "en": "1 mutton karahi full", "ur": "دو چکن بریانی", "name": "Chicken Biryani"},
 }
 

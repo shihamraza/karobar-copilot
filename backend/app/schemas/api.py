@@ -647,7 +647,7 @@ class SummaryOut(BaseModel):
 
 
 class DemoResetIn(BaseModel):
-    preset: Literal["home_bakery", "restaurant"] = "home_bakery"
+    preset: Literal["home_bakery", "restaurant", "general"] = "home_bakery"
     days: int = Field(default=60, ge=0, le=120)
 
 
