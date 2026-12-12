@@ -15,7 +15,7 @@ from app.services.common import audit, get_business
 from app.services.messaging import send_to_customer
 from app.services.notifications import notify, send_to_owner_channel
 
-RISKY_TYPES = {"customer_message", "status_update", "rider_assignment", "discount", "refund", "cancellation", "spend", "payment_verification"}
+RISKY_TYPES = {"customer_message", "status_update", "rider_assignment", "discount", "refund", "cancellation", "spend", "payment_verification", "delivery_booking"}
 
 
 class ApprovalError(ValueError):
@@ -72,6 +72,15 @@ def _execute(db: Session, a: Approval) -> dict:
             return {"ok": True, "note": "payment recorded; no conversation to thank"}
         msg = send_to_customer(db, conv, p["text"], sender="owner")
         return {"ok": msg.delivery_status != "failed", "message_id": msg.id, "delivery_status": msg.delivery_status}
+    if a.type == "delivery_booking":
+        # Booking a courier spends money: it happens here, only after the owner approves.
+        from app.models.ops import Delivery
+        from app.services import deliveries
+
+        d = db.get(Delivery, p.get("delivery_id")) if p.get("delivery_id") else None
+        if d is None:
+            return {"ok": False, "error": "delivery not found"}
+        return deliveries.book(db, d)
     if a.type == "spend":
         # FR-INV-7: the system never purchases. Approval only records the owner's decision.
         return {"ok": True, "note": "recorded; no automatic purchase"}
@@ -146,6 +155,12 @@ def reject(db: Session, a: Approval, note: str = "", actor: str = "owner") -> Ap
     if a.status != "pending":
         raise ApprovalError(f"approval #{a.id} is already {a.status}")
     a.status = "rejected"
+    if a.type == "delivery_booking":
+        from app.models.ops import Delivery
+
+        d = db.get(Delivery, (a.drafted_payload or {}).get("delivery_id"))
+        if d is not None and d.status == "awaiting_approval":
+            d.status, d.cancelled_at, d.note = "cancelled", utcnow(), "booking rejected"
     a.decided_at = utcnow()
     a.decided_by = actor
     a.note = note

@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import ROOT, get_settings
 from app.db import init_db
-from app.routers import admin, analytics, catalog, conversations, customers, orders, owner, reservations, webhooks, media
+from app.routers import admin, analytics, catalog, conversations, customers, orders, owner, reservations, webhooks, media, ops
 
 s = get_settings()
 logging.basicConfig(level=s.log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -46,7 +46,7 @@ app.add_middleware(CORSMiddleware, allow_origins=s.cors_list, allow_credentials=
                    allow_headers=["*"])
 
 for r in (admin.router, orders.router, conversations.router, conversations.sim, owner.router, catalog.router,
-          customers.router, analytics.router, webhooks.router, reservations.router, media.router):
+          customers.router, analytics.router, webhooks.router, reservations.router, media.router, ops.router):
     app.include_router(r)
 
 # Bundled demo catalog photos (placeholders), served so the bot's outbound catalog images
