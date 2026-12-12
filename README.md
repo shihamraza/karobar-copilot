@@ -17,6 +17,8 @@ Mac/Linux: `make setup && make seed && make dev`.
 
 Frontend (second terminal): `cd frontend && npm install && npm run dev` → http://localhost:5173
 
+**Fastest way to look around:** open http://localhost:5173/login and click a **demo account** (password `demo1234`). No backend? `npm run dev -- --mode demo` runs the frontend on its built-in demo store.
+
 ## Using the app
 1. **Landing page** → **Get started** (or **Log in** if you already have an account).
 2. **Sign up, step 1: choose your business type.** Home bakery, Restaurant or General store. The type decides which tools you get.
@@ -25,7 +27,10 @@ Frontend (second terminal): `cd frontend && npm install && npm run dev` → http
 5. **Log in later** with email + password. **To see sample data, use a demo account** (one-click buttons on the login page, password `demo1234`): `bakery@demo.karobar` (Meethi Bakery), `restaurant@demo.karobar` (Karahi Corner), `store@demo.karobar` (Noor General Store), each with ~60 days of history. Waiters and counter staff use the **staff PIN** (`0000` by default) on the same page.
 6. Customers order over **WhatsApp** (or the built-in **Chat simulator**); confirmed orders land on the **Order board**, risky actions wait in **Approvals**, and payment screenshots arrive as **Payment to verify** cards.
 
-> **Demo version:** accounts are mocked. The account is kept in the browser you signed up in, and the frontend opens the backend session with the demo owner PIN (`OWNER_PIN`, default `1234`). Signing up again **resets the demo data**. Real accounts would replace `frontend/src/lib/account.ts`.
+> **Demo version:** accounts are mocked. Accounts are kept in the browser they were created in, and the frontend opens the backend session with the demo owner PIN (`OWNER_PIN`, default `1234`). The backend holds **one business at a time**: logging in as a different account loads that account's business (demo data for a demo account, an empty business for a new one). Real accounts would replace `frontend/src/lib/account.ts`.
+
+## Live WhatsApp (optional)
+Set `WHATSAPP_MOCK=false`, `WHATSAPP_PROVIDER=meta` and the Meta keys in `.env`, expose port 8000 (e.g. a Cloudflare tunnel) and set Meta's callback to `https://<tunnel>/api/webhooks/whatsapp/meta` (verify token from `.env`). Text, voice notes (Whisper) and payment screenshots (Bedrock Nova vision → owner approval card) all go through the same bot as the simulator. Details: `docs/STATUS.md`.
 
 ## Layout
 - `backend/app/bot`: conversation engine
@@ -34,7 +39,7 @@ Frontend (second terminal): `cd frontend && npm install && npm run dev` → http
 - `aws`: Bedrock, S3, transcription (Whisper / Transcribe), each with a mock
 - `services`: orders, approvals, escalations, inventory, capacity, notifications
 - `routers`: REST API
-- `seed`: demo data
+- `seed`: demo data (bakery, restaurant, general store presets; 60-day history)
 - `jobs`: scheduled jobs
 - `frontend/`: owner dashboard (workstream B)
   - Optional live camera (restaurant CCTV module): `frontend/src/lib/cctv/` + `routes/app.camera.tsx`. Person detection runs in the browser; the EfficientDet-Lite0 model (~7 MB, Apache-2.0) is committed at `frontend/public/models/`, and `npm install` copies MediaPipe's WASM next to it, so it works offline. Nothing is recorded or uploaded.

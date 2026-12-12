@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Sat 12 Dec, ~09:20 — A: **3 demo accounts + clean sheet for new sign-ups.** Login page has one-click demo accounts (password `demo1234`): `bakery@demo.karobar`, `restaurant@demo.karobar`, `store@demo.karobar`, each loading its type's 60-day demo data. A new sign-up gets an empty business of its type under its own name (`POST /api/demo/reset {clean: true, name}`) and opens on the setup wizard. Earlier today: password check, faster reset, login opens the account's own business, General store, full demo run passed.
+**Last updated:** Sat 12 Dec, ~09:35 (A). Product complete for the demo: every screen reads the live API, 3 demo accounts + clean-sheet sign-up, live WhatsApp (text, voice notes, payment screenshots), 210 backend + 22 frontend tests passing. Demo data reset for the video (bakery demo loaded, no real numbers).
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -13,28 +13,30 @@
 | Chat bot (Urdu/English, parsing, confirm, escalations) | A | ✅ Done in mock mode |
 | Orders, approvals, notifications API | A | ✅ Done |
 | Inventory, capacity (base version) | A → C | ✅ Base done; C to extend |
-| Tests | A, C | ✅ 199 passing |
+| Tests | A, B, C | ✅ 210 backend + 22 frontend passing |
 | Outbound catalog photos (bot sends product images) | C | ✅ Merged to `main` (hybrid FR-BOT-11; Meta uploads photo bytes) |
-| Frontend (all screens) | B, A | ✅ All screens read the live API; sign-up flow (mock accounts) with per-business-type pages |
+| Frontend (all screens) | B, A | ✅ All screens read the live API; sign-up (mock accounts), 3 demo accounts, per-business-type pages; deliveries + production schedule (B, PR #4) |
 | 60-day demo history seed | C | ✅ Done (`seed/history.py`) |
 | Finance, dashboard, insights, production schedule, daily summary | C | ✅ Done (`services/analytics.py`, `jobs/extra.py`) |
 | AWS access (Bedrock, S3, Transcribe), WhatsApp number | C | ✅ Bedrock (Nova Lite) + S3 verified live 11 Dec · ✅ WhatsApp live via **Meta Cloud API** 12 Dec (Twilio not available in Pakistan) · voice notes via **Whisper** (DEC #30), off Transcribe |
-| CCTV module | C | 🔒 Only after the 3 AM checkpoint passes |
+| CCTV module (optional) | C | ✅ In-browser person detection on the device camera (`/app/camera`, restaurants); removable, nothing recorded |
 
 ## Acceptance scenarios (SRS 7.1)
 
-| ID | Scenario | Backend | UI | Blocked on |
-|---|---|---|---|---|
-| AC-1 [M] | Roman Urdu order: language question, missing detail, read-back, confirm | ✅ | ⏳ | B: simulator + board |
-| AC-2 [M] | Confirm deducts stock; low-stock alert and shopping list | ✅ | ⏳ | B: inventory screen |
-| AC-3 [M] | Photo request escalates; owner pinged (specific/custom photos still escalate; generic "menu dikhao" now sends catalog photos) | ✅ | ⏳ | B: notifications + image message rendering |
-| AC-4 [M] | Drafted message waits in approval queue | ✅ | ⏳ | B: approvals screen |
-| AC-5 [M] | Status moves record events and draft a customer update | ✅ | ⏳ | B: board |
-| AC-6 [S] | Dashboard: revenue vs profit, top products, insights, Demo badge | ✅ | ⏳ | B: charts |
-| AC-7 [S] | Capacity full: owner alert, bot offers next slot | ✅ | ⏳ | B |
-| AC-8 [C] | Voice note transcribed and parsed | ✅ code (Whisper, Urdu+English; `STT_PROVIDER=local` default, no key, or `groq`) | ⏳ | B: voice upload UI |
-| AC-9 [C] | CCTV table timer | ⏳ | ⏳ | C, after checkpoint |
-| AC-10 [M] | Full demo offline in mock mode | ✅ backend | ⏳ | B |
+Clicked through in the UI on 12 Dec (A's full demo run + integration check).
+
+| ID | Scenario | Backend | UI |
+|---|---|---|---|
+| AC-1 [M] | Roman Urdu order: language question, missing detail, read-back, confirm | ✅ | ✅ simulator + live WhatsApp |
+| AC-2 [M] | Confirm deducts stock; low-stock alert and shopping list | ✅ | ✅ |
+| AC-3 [M] | Photo request escalates; owner pinged (generic "menu dikhao" sends catalog photos) | ✅ | ✅ |
+| AC-4 [M] | Drafted message waits in approval queue | ✅ | ✅ |
+| AC-5 [M] | Status moves record events and draft a customer update | ✅ | ✅ |
+| AC-6 [S] | Dashboard: revenue vs profit, top products, insights, Demo badge | ✅ | ✅ |
+| AC-7 [S] | Capacity full: owner alert, bot offers next slot | ✅ | ✅ |
+| AC-8 [C] | Voice note transcribed and parsed (Whisper, Urdu + English) | ✅ | ✅ plays with transcript |
+| AC-9 [C] | CCTV table timer | ✅ in-browser (C) | ✅ `/app/camera` (not re-checked by A after PR #4) |
+| AC-10 [M] | Full demo offline in mock mode | ✅ | ✅ (`AWS_MOCK`/`WHATSAPP_MOCK`; frontend falls back to its demo store) |
 
 ## Try the backend in 2 minutes
 
@@ -57,17 +59,21 @@ In `/docs`, call `POST /api/auth/login` with `{"pin": "1234"}`, click **Authoriz
 
 Run all tests: `powershell -File dev.ps1 test`
 
-## Sign-up flow (added 12 Dec, A)
-- Landing → **Get started** → pick business type (home bakery / restaurant / general store) → name, business name, email, password → **Create account** loads that type's demo history under that name → dashboard with only that type's pages
-- Owner login: email + password, checked against a salted SHA-256 hash saved at sign-up (accounts made before this change accept any 8+ character password). Staff: PIN pad (`0000`)
-- **Mocked:** account lives in the browser (`frontend/src/lib/account.ts`); the backend session still uses the demo owner PIN. Signing up = demo data reset, so for the video: sign up once on camera, same browser throughout
-- Business switcher removed (sidebar, Settings, setup wizard)
-- **Demo accounts vs new accounts:** the 3 demo accounts (`DEMO_ACCOUNTS` in `account.ts`) load demo data; new sign-ups get a clean sheet. Accounts signed up in a browser are kept in a list there (`karobar.accounts`), so several can log in. The backend still holds **one business at a time**: switching accounts reloads (demo data for a demo account, an empty business for a new one), so a new account's own data is lost if another account logs in on the same server in between
-- **Login re-syncs the business to the account:** if the server's business type differs (someone else signed up with another type), it reloads that type's demo data (~10 s, wipes the server's current data); if only the name differs, it renames. Offline demo mode switches to the account's type. The name shown is always the one entered at sign-up
-- **General store:** backend preset `general` (`POST /api/demo/reset {"preset":"general"}`): 8 made-up kiryana products with per-item stock, 60-day history, demo chats, a pending approval. Gets core pages + Counter screen
-- Account lives in one browser at one address (port): record the video in one browser, and only one person signs up on a shared demo server
-- After pulling backend changes, **restart the backend** (e.g. B's `/api/deliveries` 404s until the server runs the new code). Wait ~30 s after a restart before signing up (Whisper loads in the background)
-- Known: React duplicate-key warnings in the browser console (nothing visible on screen)
+## Accounts and sign-up (12 Dec, A)
+- **Demo accounts** (one-click on the login page, password `demo1234`): `bakery@demo.karobar` (Meethi Bakery), `restaurant@demo.karobar` (Karahi Corner), `store@demo.karobar` (Noor General Store). Each loads its type's 60-day demo data (`DEMO_ACCOUNTS` in `frontend/src/lib/account.ts`)
+- **New accounts:** Landing → **Get started** → business type (home bakery / restaurant / general store) → name, business name, email, password → **clean sheet**: an empty business of that type under that name (`POST /api/demo/reset {preset, clean: true, name}`), opening on the setup wizard. Only that type's pages are shown
+- **Login:** email + password (salted SHA-256 hash kept in the browser, never the password). Staff: PIN pad (`0000`)
+- **Mocked:** accounts live in the browser (`karobar.account` = signed in, `karobar.accounts` = all signed up there); the backend session uses the demo owner PIN. Real auth would replace `account.ts`
+- **One business at a time on the backend:** logging in as an account whose business (type + name) isn't the one loaded reloads it (demo data for a demo account, empty for a new one). A new account's own data is lost if another account logs in on the same server in between
+- Timings: bakery demo ~1 s, general store ~3.5 s, restaurant ~4–6 s; new account ~1 s
+- After pulling backend changes, **restart the backend**; wait ~30 s after a restart (Whisper loads in the background)
+- Known: React duplicate-key warnings in the browser console (nothing visible on screen); the empty dashboard still shows "demo data" labels
+
+## Recording the video
+- Server holds the **bakery demo**, so `bakery@demo.karobar` opens instantly; restaurant/store demos take a few seconds the first time
+- Show sign-up last (it replaces the server's data with an empty business), or log back into a demo account afterwards
+- To show the "Urdu or English?" question, use a **New** customer in the simulator or a phone on WhatsApp (seeded customers already have a language)
+- A WhatsApp message from a real phone shows that real number in the Inbox: keep it off camera, then reset (`POST /api/demo/reset {"preset":"home_bakery"}` or `dev.ps1 seed`)
 
 ## Person A: backend and bot (Shiham)
 
@@ -113,13 +119,10 @@ Run all tests: `powershell -File dev.ps1 test`
 - Every UI-2 screen plus login (now email + password via the sign-up flow; staff PIN 0000), chat simulator with demo script, inbox with bot-reasoning panel, sticky-note order board + list + detail, calendar, schedule & capacity, approvals with notes, notifications + "sent on WhatsApp" log, customers, inventory, products & recipes, finance, bot decision log, settings, bakery pack, restaurant floor, waiter / counter screen at `/staff`
 - Screen → requirement map in `frontend/README.md`
 
-**Mocked**
-- All data comes from an in-browser demo store and a frontend copy of the rule parser. `frontend/src/lib/api.ts` has a typed client for every endpoint in `API.md`, not called yet
-
-**Next** (full plan in [`PROMPT-frontend-v2.md`](PROMPT-frontend-v2.md))
-1. Wire the spine to the API: login, simulator, board, approvals, notifications, inbox (AC-1 to AC-5), then the rest, with 2 s polling and a mock fallback
-2. Back buttons / routed order and customer detail
-3. Delivery booking with mock courier and live map; camera table monitoring (needs `routers/cctv.py` from C)
+**Since then** (12 Dec)
+- Every screen reads the live API (`lib/api-store.tsx`, 2 s polling); the in-browser demo store remains the offline fallback (`--mode demo`)
+- Deliveries with the mock courier (approval-gated booking) and the production schedule (PR #4)
+- A added: voice note / image rendering, payment-check card, readability pass, sign-up + demo accounts
 
 ## Person C: AWS, data and ops
 
@@ -140,23 +143,21 @@ See "Hooks for C" in [`API.md`](API.md).
 
 ## Who is waiting on whom
 
-- **B** is unblocked on C: history data + dashboard/finance/insights logic are done (`/api/dashboard`, `/api/finance`, `/api/finance/debtors`, `/api/schedule/production`, `/api/summary/preview`)
-- **A no longer waits on anyone:** AWS (Bedrock, S3) and WhatsApp are live
-- **Everyone waits on B** for the demo itself: the backend has no screens yet
+- Nobody: all [M] scenarios pass in the UI. Remaining work is the video and submission
 
 ## 3 AM checkpoint checklist
 
-- [ ] Fresh clone → `setup` → `seed` → `dev` works on one laptop with no network
-- [ ] AC-1 to AC-5 and AC-10 clicked through in the UI
-- [ ] AC-6 dashboard shows seeded data with the Demo badge
-- [ ] AC-7 capacity alert shown
-- [ ] All tests pass
-- [ ] Decide: CCTV, or README + demo video
+- [x] Fresh clone → `setup` → `seed` → `dev` works with no network (mock mode)
+- [x] AC-1 to AC-5 and AC-10 clicked through in the UI
+- [x] AC-6 dashboard shows seeded data with the Demo badge
+- [x] AC-7 capacity alert shown
+- [x] All tests pass
+- [x] Decide: CCTV built (in-browser, optional) and README + demo
 
 ## Open risks
 
 - Parser accuracy was measured only on messages A wrote; real judge messages may differ
 - Live WhatsApp depends on Shiham's laptop + tunnel staying up; the simulator remains the safe demo path
 - Catalog photos are SVG placeholders: Meta only accepts JPEG/PNG, so "menu dikhao" on **live** WhatsApp won't deliver pictures until real photos are added (simulator is fine)
-- Live test data sits in Shiham's dev database: signing up on camera resets it (it loads fresh demo data for the chosen type)
+- Showing a real phone on WhatsApp puts that number in the database: reset after recording
 - Seeded demo customers already have a language set, so they skip "Urdu or English?"; use a **New** customer in the simulator (or a phone on WhatsApp) to show it. "Reset this chat" doesn't clear a seeded customer's old messages
