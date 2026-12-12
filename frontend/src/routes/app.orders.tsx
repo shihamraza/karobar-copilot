@@ -29,7 +29,7 @@ export const Route = createFileRoute("/app/orders")({
   component: OrdersPage,
 });
 
-const TILT = ["-rotate-1", "rotate-1", "rotate-[0.4deg]", "-rotate-[1.4deg]", "rotate-[1.6deg]"];
+const TILT = ["-rotate-1", "rotate-1", "", "", ""];
 const CHANNEL_ICON: Record<Channel, React.ReactNode> = { whatsapp: <MessageCircle />, simulator: <MonitorSmartphone />, instagram: <Camera />, walk_in: <Footprints /> };
 const FULFIL_ICON: Record<Fulfilment, React.ReactNode> = { delivery: <Bike />, pickup: <ShoppingBag />, dine_in: <Utensils /> };
 const PAY_LABEL: Record<Payment, string> = { unpaid: "Unpaid", advance_paid: "Advance paid", paid: "Paid", cod: "COD" };

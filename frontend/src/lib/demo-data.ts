@@ -155,7 +155,7 @@ const SEEDS: Seed[] = [
 ];
 export const ORDERS: Order[] = SEEDS.map(build);
 
-export type Message = { id: string; dir: "in" | "bot" | "owner"; text: string; at: string; meta: { language: string; intent: string; confidence: number; extracted: string; parser?: string } | null; mediaUrl?: string | null; quickReplies?: string[] | null };
+export type Message = { id: string; dir: "in" | "bot" | "owner"; text: string; at: string; meta: { language: string; intent: string; confidence: number; extracted: string; parser?: string } | null; mediaUrl?: string | null; mediaKind?: "audio" | "image" | "file" | null; quickReplies?: string[] | null };
 export type Thread = { key: string; biz: BizType; customerId: string; messages: Message[]; paused: boolean; escalated: boolean; unread: number };
 const msg = (id: string, dir: Message["dir"], text: string, h: number, meta: Message["meta"] = null): Message => ({ id, dir, text, at: hoursFromNow(h), meta });
 const thread = (biz: BizType, customerId: string, messages: Message[], flags: Partial<Pick<Thread, "paused" | "escalated" | "unread">> = {}): Thread =>
@@ -193,7 +193,9 @@ export const THREADS: Thread[] = [
   ]),
 ];
 
-export type Approval = { id: string; biz: BizType; type: "status_update" | "rider" | "discount" | "refund" | "reminder" | "proactive" | "cancellation"; note?: string; title: string; to: string; body: string; orderId: string | null; status: "pending" | "approved" | "rejected" | "failed"; decidedAt: string | null; error?: string };
+export type PaymentCheck = { check: string; ok: boolean | null; detail: string };
+export type PaymentProof = { verdict: "looks_ok" | "incomplete" | "red_flags"; checks: PaymentCheck[]; screenshotUrl: string | null; note?: string; amount?: number | null; transactionId?: string; provider?: string };
+export type Approval = { id: string; biz: BizType; type: "status_update" | "rider" | "discount" | "refund" | "reminder" | "proactive" | "cancellation" | "payment"; payment?: PaymentProof; note?: string; title: string; to: string; body: string; orderId: string | null; status: "pending" | "approved" | "rejected" | "failed"; decidedAt: string | null; error?: string };
 export const APPROVALS: Approval[] = [
   { id: "a1", biz: "restaurant", type: "rider", title: "Assign rider for KC-3116", to: "Rider · 0300-0000099", body: "Salam! Pickup from Karahi Corner: order KC-3116, 2 biryani + 2 raita. Drop: Model Town, Street 4. COD Rs 1,340.", orderId: "KC-3116", status: "pending", decidedAt: null },
   { id: "a2", biz: "restaurant", type: "refund", title: "Refund request from Usman Raza", to: "Usman Raza", body: "Usman bhai, maazrat. Hum Rs 1,300 refund kar rahe hain aur agli dafa karahi hamari taraf se garam garam.", orderId: "KC-3113", status: "pending", decidedAt: null },

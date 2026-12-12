@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from typing import Annotated, Any, Literal, Optional
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+from pydantic import model_validator, AfterValidator, BaseModel, ConfigDict, Field
 
 
 def _as_utc(v: Optional[datetime]) -> Optional[datetime]:
@@ -396,6 +396,17 @@ class MessageOut(ORM):
     parser: Optional[str]
     quick_replies: Optional[list[str]]
     delivery_status: str
+    media_kind: Optional[Literal["audio", "image", "file"]] = None
+    media_view_url: Optional[str] = None  # signed link a browser <img>/<audio> can open (no login header)
+
+    @model_validator(mode="after")
+    def _media_links(self):
+        if self.media_url and not self.media_view_url:
+            from app.services.media_links import kind_of, view_url
+
+            self.media_kind = kind_of(self.media_url, self.transcript)
+            self.media_view_url = view_url(self.media_url)
+        return self
     at: UTCDateTime
 
 
@@ -484,6 +495,15 @@ class ApprovalOut(ORM):
     decided_by: Optional[str]
     note: str
     execution_result: Optional[dict[str, Any]]
+
+    @model_validator(mode="after")
+    def _screenshot_link(self):  # FR-PAY-1: let the dashboard show the payment screenshot
+        shot = (self.context or {}).get("screenshot")
+        if shot and "screenshot_view_url" not in self.context:
+            from app.services.media_links import view_url
+
+            self.context = {**self.context, "screenshot_view_url": view_url(shot)}
+        return self
 
 
 class ApproveIn(BaseModel):

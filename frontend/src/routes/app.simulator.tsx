@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
 import { useStore } from "@/lib/store";
+import { MessageMedia } from "@/components/message-media";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/app/simulator")({
@@ -146,7 +147,7 @@ function SimulatorPage() {
               <div key={m.id} className={cn("flex", m.dir === "in" ? "justify-end" : "justify-start")}>
                 <div className={cn("note-drop max-w-[86%] rounded-2xl px-4 py-2.5 text-sm shadow-xs sm:max-w-[72%]", m.dir === "in" ? "rounded-br-sm bg-note-mint text-note-ink" : m.dir === "bot" ? "rounded-bl-sm bg-card" : "rounded-bl-sm bg-espresso text-espresso-foreground")}>
                   {m.dir !== "in" ? <p className="mb-0.5 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider opacity-70">{m.dir === "bot" ? <><Bot className="size-3" /> Copilot</> : "Owner"}</p> : null}
-                  {m.mediaUrl ? <img src={m.mediaUrl} alt="Photo sent in chat" className="mb-1.5 max-h-56 rounded-lg object-cover" loading="lazy" /> : null}
+                  <MessageMedia m={m} />
                   <p dir="auto" className={cn("whitespace-pre-line", isUrdu(m.text) && "urdu text-base")}>{m.text}</p>
                   <p className="mt-1 text-right text-[10px] opacity-55">{fmtTime(m.at)}</p>
                 </div>

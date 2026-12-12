@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { API_URL, ApiError, api } from "./api";
 import { session } from "./auth";
 import { emptyConv, type Conv, type Draft, type Lang } from "./bot";
-import { BUSINESSES, DEMO_NOW, seedTables, type Approval, type BizType, type Channel, type Customer, type Escalation, type InventoryItem, type Message, type Order, type OrderItem, type Payment, type Product, type TableState, type Thread } from "./demo-data";
+import { BUSINESSES, DEMO_NOW, seedTables, type Approval, type BizType, type Channel, type Customer, type Escalation, type InventoryItem, type Message, type Order, type OrderItem, type Payment, type PaymentProof, type Product, type TableState, type Thread } from "./demo-data";
 import type { Fulfilment, Status } from "./orders";
 import { StoreCtx, type Analytics, type AttendLog, type NewOrder, type Notice, type OrderPatch, type Outbox, type Settings, type StockLog, type StockReason, type Store, type StoreState, type Zone } from "./store";
 
@@ -42,12 +42,22 @@ function describeExtracted(x: J): string {
   return d.join(" · ");
 }
 
+function paymentOf(c: J): PaymentProof {
+  const view: string | null = c.screenshot_view_url ?? null;
+  return { verdict: c.verdict ?? "incomplete", checks: c.checks ?? [], note: c.note,
+    screenshotUrl: view ? (view.startsWith("http") ? view : `${API_URL}${view}`) : null,
+    amount: c.extracted?.amount_rupees ?? null, transactionId: c.extracted?.transaction_id || undefined, provider: c.extracted?.provider || undefined };
+}
+
 function mapMessage(m: J): Message {
   const dir: Message["dir"] = m.direction === "in" ? "in" : m.sender === "owner" ? "owner" : "bot";
   const meta = dir === "in" && (m.intent || m.detected_language)
     ? { language: LANG_LABEL[m.detected_language] ?? m.detected_language ?? "", intent: m.intent ?? "other", confidence: m.confidence ?? 0.9, extracted: describeExtracted(m.extracted), parser: m.parser ?? undefined }
     : null;
-  return { id: String(m.id), dir, text: m.transcript ? `🎤 Voice note · transcript: ${m.transcript}` : m.text ?? "", at: iso(m.at), meta, mediaUrl: m.media_url ? (m.media_url.startsWith("http") ? m.media_url : `${API_URL}${m.media_url}`) : null, quickReplies: m.quick_replies };
+  const view: string | null = m.media_view_url ?? null;
+  const mediaUrl = view ? (view.startsWith("http") ? view : `${API_URL}${view}`) : null;
+  const mediaKind = m.media_kind ?? (m.transcript ? "audio" : m.media_url ? "image" : null);
+  return { id: String(m.id), dir, text: m.transcript ?? m.text ?? "", at: iso(m.at), meta, mediaUrl, mediaKind, quickReplies: m.quick_replies };
 }
 
 function mapOrder(o: J, prefix: string): Order {
@@ -151,8 +161,8 @@ export function ApiStoreProvider({ children, bizHint }: { children: ReactNode; b
     const approvals: Approval[] = ((approvalsQ.data ?? []) as J[]).map((a) => {
       const p = a.drafted_payload ?? {};
       const to = p.customer_id ? nameOf(String(p.customer_id)) : a.type.includes("rider") ? `Rider · ${p.to ?? ""}` : p.to_name ?? p.customer_name ?? p.to ?? "Customer";
-      const type = (a.type.includes("rider") ? "rider" : a.type.includes("refund") ? "refund" : a.type.includes("discount") ? "discount" : a.type.includes("cancel") ? "cancellation" : a.type.includes("status") ? "status_update" : a.type.includes("remind") ? "reminder" : "proactive") as Approval["type"];
-      return { id: String(a.id), biz, type, title: a.title, to: String(to), body: p.text ?? p.message ?? p.body ?? JSON.stringify(p), orderId: a.order_id ? `${prefix}-${a.order_id}` : null, status: a.status, decidedAt: a.decided_at ? iso(a.decided_at) : null, note: a.note || undefined, error: a.execution_result?.error };
+      const type = (a.type === "payment_verification" ? "payment" : a.type.includes("rider") ? "rider" : a.type.includes("refund") ? "refund" : a.type.includes("discount") ? "discount" : a.type.includes("cancel") ? "cancellation" : a.type.includes("status") ? "status_update" : a.type.includes("remind") ? "reminder" : "proactive") as Approval["type"];
+      return { id: String(a.id), biz, type, title: a.title, to: String(to), body: p.text ?? p.message ?? p.body ?? JSON.stringify(p), orderId: a.order_id ? `${prefix}-${a.order_id}` : null, status: a.status, decidedAt: a.decided_at ? iso(a.decided_at) : null, note: a.note || undefined, error: a.execution_result?.error, payment: a.type === "payment_verification" ? paymentOf(a.context ?? {}) : undefined };
     });
     const escalations: Escalation[] = ((escalationsQ.data ?? []) as J[]).map((e) => ({ id: String(e.id), biz, customerId: String(e.customer_id), reason: e.reason, summary: String(e.summary ?? "").replace(/^"|"$/g, ""), at: iso(e.created_at), status: e.status === "open" ? "open" : "resolved" }));
     const details = detailQs.map((q) => q.data as J).filter(Boolean);

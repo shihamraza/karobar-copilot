@@ -41,9 +41,9 @@ export function PageHeader({ kicker, title, sub, children }: { kicker: string; t
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <p className="hand text-xl leading-none text-primary">{kicker}</p>
+        <p className="hand text-lg leading-none text-primary/90">{kicker}</p>
         <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">{title}</h1>
-        {sub ? <p className="mt-1.5 text-sm text-muted-foreground">{sub}</p> : null}
+        {sub ? <p className="mt-1.5 hidden max-w-2xl text-sm text-muted-foreground md:block">{sub}</p> : null}
       </div>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>

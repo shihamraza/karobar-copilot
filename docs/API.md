@@ -48,3 +48,6 @@ No new endpoint. When a customer sends an image while their latest confirmed ord
 - `drafted_payload`: `conversation_id`, `text` (thank-you sent on approve), `amount_paid_paisa`, `payment_status` (`advance_paid` | `paid`)
 - `context`: `screenshot` (media URI), `extracted` (amount_rupees, transaction_id, paid_at, recipient_number, recipient_name, provider; null if unreadable), `checks[]` (`{check, ok: true|false|null, detail}` for receipt, amount, recipient, transaction_id, date), `verdict` (`looks_ok` | `incomplete` | `red_flags`), `advance_due_paisa`, `note`
 - Approving records the payment on the order and thanks the customer. Rejecting changes nothing. **Frontend (B):** show the screenshot, the checks with ✅/⚠️/❔ and the note on the approval card.
+
+## Viewing stored media (added 12 Dec)
+Messages now include `media_kind` (`audio` | `image` | `file`) and `media_view_url`, a signed link valid for about 6 hours that a browser `<img>`/`<audio>` can open without the login header (`GET /api/media/view?uri=&exp=&sig=`; 403 if tampered or expired). Payment-verification approvals carry `context.screenshot_view_url` the same way.
