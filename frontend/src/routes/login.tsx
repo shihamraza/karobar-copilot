@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { DEMO_PINS, login, saveSession, type Role } from "@/lib/auth";
 import { useDataSource } from "@/lib/data-source";
-import { getAccount, openOwnerSession, syncBusiness } from "@/lib/account";
+import { getAccount, hashPassword, openOwnerSession, syncBusiness } from "@/lib/account";
 import { useStore } from "@/lib/store";
 import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,8 @@ function LoginPage() {
     e.preventDefault();
     const acct = getAccount();
     if (!acct) return setOwnerError("No account on this device yet. Create one first.");
-    if (email.trim().toLowerCase() !== acct.email || password.length < 8) return setOwnerError("Email or password didn't match.");
+    const hashOk = acct.passwordHash ? acct.passwordHash === (await hashPassword(email, password)) : password.length >= 8;
+    if (email.trim().toLowerCase() !== acct.email || !hashOk) return setOwnerError("Email or password didn't match.");
     setBusy(true);
     try {
       await openOwnerSession(mode);

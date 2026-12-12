@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { API_URL, ApiError, api } from "./api";
 import { session } from "./auth";
 import { emptyConv, type Conv, type Draft, type Lang } from "./bot";
-import { accountNameFor } from "./account";
+import { accountNameFor, useAccountKey } from "./account";
 import { BUSINESSES, DEMO_NOW, seedTables, type Approval, type BizType, type Channel, type Customer, type Escalation, type InventoryItem, type Message, type Order, type OrderItem, type Payment, type PaymentProof, type Product, type TableState, type Thread } from "./demo-data";
 import type { Fulfilment, Status } from "./orders";
 import { StoreCtx, type Analytics, type AttendLog, type NewOrder, type Notice, type OrderPatch, type Outbox, type Settings, type StockLog, type StockReason, type Store, type StoreState, type Zone } from "./store";
@@ -140,6 +140,7 @@ export function ApiStoreProvider({ children, bizHint }: { children: ReactNode; b
 
   const refresh = (...keys: string[]) => Promise.all(keys.map((k) => qc.invalidateQueries({ queryKey: [k] })));
 
+  const accountKey = useAccountKey();
   const store = useMemo((): Store => {
     const b = (settingsQ.data ?? {}) as J;
     const biz = (b.type ?? bizHint ?? "home_bakery") as BizType;
@@ -353,7 +354,7 @@ export function ApiStoreProvider({ children, bizHint }: { children: ReactNode; b
       resetDemo() { void run("Resetting demo", () => api.resetDemo(biz === "restaurant" ? "restaurant" : "home_bakery"), "Demo data reset").then(() => qc.invalidateQueries()); },
     } as unknown as Store;
     return self;
-  }, [settingsQ.data, ordersQ.data, customersQ.data, productsQ.data, inventoryQ.data, logsQ.data, approvalsQ.data, escalationsQ.data, convsQ.data, notifQ.data, ownerQ.data, dashQ.data, insightQ.data, summaryQ.data, detailQs.map((q) => q.dataUpdatedAt).join(), recipeQs.map((q) => q.dataUpdatedAt).join(), tables, zones, attendLog, localOutbox, localSettings]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [settingsQ.data, ordersQ.data, customersQ.data, productsQ.data, inventoryQ.data, logsQ.data, approvalsQ.data, escalationsQ.data, convsQ.data, notifQ.data, ownerQ.data, dashQ.data, insightQ.data, summaryQ.data, detailQs.map((q) => q.dataUpdatedAt).join(), recipeQs.map((q) => q.dataUpdatedAt).join(), tables, zones, attendLog, localOutbox, localSettings, accountKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if ((owner && settingsQ.isLoading) || ordersQ.isLoading) {
     return (

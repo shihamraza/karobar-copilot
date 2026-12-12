@@ -12,7 +12,7 @@ import {
 } from "./demo-data";
 import { canTransition, holdsStock, type Fulfilment, type Status } from "./orders";
 import { BY_HOUR, BY_WEEKDAY, history } from "./demo-data";
-import { accountNameFor } from "./account";
+import { accountNameFor, useAccountKey } from "./account";
 
 export type Analytics = {
   daily: { label: string; date: string; revenue: number; profit: number; orders: number }[];
@@ -539,9 +539,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<State>(load);
   const ref = useRef(state);
   ref.current = state;
+  const accountKey = useAccountKey();
   const store = useMemo(
     () => makeStore(state, (next) => { ref.current = next; setState(next); save(next); }, () => ref.current),
-    [state],
+    [state, accountKey], // eslint-disable-line react-hooks/exhaustive-deps
   );
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

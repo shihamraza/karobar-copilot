@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { openOwnerSession, provisionBusiness, saveAccount } from "@/lib/account";
 import { useDataSource } from "@/lib/data-source";
 import { useStore } from "@/lib/store";
+import { hashPassword } from "@/lib/account";
 import type { BizType } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +41,7 @@ function SignupPage() {
     if (!/^\S+@\S+\.\S+$/.test(f.email)) return setError("Enter a valid email address.");
     if (f.password.length < 8) return setError("Password needs at least 8 characters.");
     if (f.password !== f.confirm) return setError("Passwords don't match.");
-    const account = { username: f.username.trim(), businessName: f.businessName.trim(), email: f.email.trim().toLowerCase(), biz, createdAt: new Date().toISOString() };
+    const account = { username: f.username.trim(), businessName: f.businessName.trim(), email: f.email.trim().toLowerCase(), biz, createdAt: new Date().toISOString(), passwordHash: await hashPassword(f.email, f.password) };
     setBusy(true);
     try {
       await openOwnerSession(mode);
