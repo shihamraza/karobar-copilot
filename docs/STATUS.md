@@ -1,7 +1,7 @@
 # Team status: Karobar Copilot
 
 **Deadline:** Sat 12 Dec 2026, 9:00 AM · **3 AM checkpoint:** all [M] acceptance scenarios must pass (otherwise CCTV is dropped)
-**Last updated:** Sat 12 Dec, ~08:05 — A: **sign-up flow** replaces the fixed PIN + business switcher (mock accounts, see below). Frontend ↔ backend integration checked end to end (all screens, simulator order → board → status change → approval → customer message; payment card). Live WhatsApp back on a new tunnel. **206 backend + 22 frontend tests pass.**
+**Last updated:** Sat 12 Dec, ~08:40 — A: **login opens the account's own business** (type + name from sign-up, both with the backend and offline); **General store** enabled with a backend demo preset; full demo run passed (sign-up → Roman Urdu order → escalation → board move → approval → payment screenshot → finance → staff PIN); small fixes from the run (no old-business flash, photo requests not read as delivery, readable status in approval titles).
 
 > **Update your own section when you push.** Keep entries short. Per-requirement detail is in [`TRACEABILITY.md`](TRACEABILITY.md).
 
@@ -62,6 +62,9 @@ Run all tests: `powershell -File dev.ps1 test`
 - Owner login: email + password. Staff: PIN pad (`0000`)
 - **Mocked:** account lives in the browser (`frontend/src/lib/account.ts`); the backend session still uses the demo owner PIN. Signing up = demo data reset, so for the video: sign up once on camera, same browser throughout
 - Business switcher removed (sidebar, Settings, setup wizard)
+- **Login re-syncs the business to the account:** if the server's business type differs (someone else signed up with another type), it reloads that type's demo data (~10 s, wipes the server's current data); if only the name differs, it renames. Offline demo mode switches to the account's type. The name shown is always the one entered at sign-up
+- **General store:** backend preset `general` (`POST /api/demo/reset {"preset":"general"}`): 8 made-up kiryana products with per-item stock, 60-day history, demo chats, a pending approval. Gets core pages + Counter screen
+- Account lives in one browser at one address (port): record the video in one browser, and only one person signs up on a shared demo server
 
 ## Person A: backend and bot (Shiham)
 
@@ -150,7 +153,7 @@ See "Hooks for C" in [`API.md`](API.md).
 ## Open risks
 
 - Parser accuracy was measured only on messages A wrote; real judge messages may differ
-- No frontend yet
 - Live WhatsApp depends on Shiham's laptop + tunnel staying up; the simulator remains the safe demo path
 - Catalog photos are SVG placeholders: Meta only accepts JPEG/PNG, so "menu dikhao" on **live** WhatsApp won't deliver pictures until real photos are added (simulator is fine)
-- Live test data (2 WhatsApp conversations) sits in Shiham's dev database: run Reset demo data before the demo
+- Live test data sits in Shiham's dev database: signing up on camera resets it (it loads fresh demo data for the chosen type)
+- Seeded demo customers already have a language set, so they skip "Urdu or English?"; use a **New** customer in the simulator (or a phone on WhatsApp) to show it. "Reset this chat" doesn't clear a seeded customer's old messages
