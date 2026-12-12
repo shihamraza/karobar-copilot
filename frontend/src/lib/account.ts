@@ -25,6 +25,21 @@ export async function openOwnerSession(mode: "api" | "mock"): Promise<void> {
 /** After sign-up: load the chosen business type's demo data and apply the business name. */
 export async function provisionBusiness(mode: "api" | "mock", a: Account): Promise<void> {
   if (mode === "mock") return;
-  if (a.biz === "home_bakery" || a.biz === "restaurant") await api.resetDemo(a.biz);
+  await api.resetDemo(a.biz);
   await api.updateSettings({ name: a.businessName, type: a.biz });
+}
+
+/** On login: make the backend business match the account (type and name). Reloads demo data only
+ *  when the type differs, e.g. someone else signed up with another type on this server. */
+export async function syncBusiness(mode: "api" | "mock", a: Account): Promise<void> {
+  if (mode === "mock") return;
+  const s = (await api.settings()) as { type?: string; name?: string };
+  if (s.type !== a.biz) return provisionBusiness(mode, a);
+  if (s.name !== a.businessName) await api.updateSettings({ name: a.businessName });
+}
+
+/** The account's business name, if the account is for this business type. */
+export function accountNameFor(biz: BizType): string | undefined {
+  const a = getAccount();
+  return a && a.biz === biz ? a.businessName : undefined;
 }

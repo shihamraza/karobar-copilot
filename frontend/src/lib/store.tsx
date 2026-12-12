@@ -12,6 +12,7 @@ import {
 } from "./demo-data";
 import { canTransition, holdsStock, type Fulfilment, type Status } from "./orders";
 import { BY_HOUR, BY_WEEKDAY, history } from "./demo-data";
+import { accountNameFor } from "./account";
 
 export type Analytics = {
   daily: { label: string; date: string; revenue: number; profit: number; orders: number }[];
@@ -202,7 +203,7 @@ function makeStore(s: State, commit: (next: State) => void, get: () => State) {
     analytics,
     s,
     biz: s.biz,
-    business: BUSINESSES[s.biz],
+    business: { ...BUSINESSES[s.biz], name: accountNameFor(s.biz) ?? BUSINESSES[s.biz].name },
     orders: s.orders.filter((o) => o.biz === s.biz),
     allProducts: s.products.filter((p) => p.biz === s.biz),
     products: s.products.filter((p) => p.biz === s.biz && p.active),

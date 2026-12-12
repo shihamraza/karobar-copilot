@@ -58,7 +58,7 @@ In `/docs`, call `POST /api/auth/login` with `{"pin": "1234"}`, click **Authoriz
 Run all tests: `powershell -File dev.ps1 test`
 
 ## Sign-up flow (added 12 Dec, A)
-- Landing → **Get started** → pick business type (home bakery / restaurant; shop "coming soon") → name, business name, email, password → **Create account** loads that type's demo history under that name → dashboard with only that type's pages
+- Landing → **Get started** → pick business type (home bakery / restaurant / general store) → name, business name, email, password → **Create account** loads that type's demo history under that name → dashboard with only that type's pages
 - Owner login: email + password. Staff: PIN pad (`0000`)
 - **Mocked:** account lives in the browser (`frontend/src/lib/account.ts`); the backend session still uses the demo owner PIN. Signing up = demo data reset, so for the video: sign up once on camera, same browser throughout
 - Business switcher removed (sidebar, Settings, setup wizard)

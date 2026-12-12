@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { DEMO_PINS, login, saveSession, type Role } from "@/lib/auth";
 import { useDataSource } from "@/lib/data-source";
-import { getAccount, openOwnerSession } from "@/lib/account";
+import { getAccount, openOwnerSession, syncBusiness } from "@/lib/account";
+import { useStore } from "@/lib/store";
+import { useQueryClient } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/login")({
@@ -32,6 +34,8 @@ function LoginPage() {
     setBusy(true);
     api.login(value, role).then((r) => { saveSession(role, r.token); go(); }).catch(fail).finally(() => setBusy(false));
   };
+  const store = useStore();
+  const qc = useQueryClient();
   const [email, setEmail] = useState(() => getAccount()?.email ?? "");
   const [password, setPassword] = useState("");
   const [ownerError, setOwnerError] = useState("");
@@ -41,7 +45,13 @@ function LoginPage() {
     if (!acct) return setOwnerError("No account on this device yet. Create one first.");
     if (email.trim().toLowerCase() !== acct.email || password.length < 8) return setOwnerError("Email or password didn't match.");
     setBusy(true);
-    try { await openOwnerSession(mode); go(); } catch { setOwnerError("Couldn't reach the server. Is the backend running?"); } finally { setBusy(false); }
+    try {
+      await openOwnerSession(mode);
+      await syncBusiness(mode, acct); // always open the account's own business type and name
+      if (mode === "mock" && store.biz !== acct.biz) store.setBiz(acct.biz);
+      qc.clear();
+      go();
+    } catch { setOwnerError("Couldn't reach the server. Is the backend running?"); } finally { setBusy(false); }
   };
   const press = (d: string) => {
     setError(false);

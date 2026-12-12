@@ -7,6 +7,7 @@ import { Logo } from "@/components/paper";
 import { Button } from "@/components/ui/button";
 import { openOwnerSession, provisionBusiness, saveAccount } from "@/lib/account";
 import { useDataSource } from "@/lib/data-source";
+import { useStore } from "@/lib/store";
 import type { BizType } from "@/lib/demo-data";
 import { cn } from "@/lib/utils";
 
@@ -18,12 +19,13 @@ export const Route = createFileRoute("/signup")({
 const TYPES: { id: BizType; title: string; blurb: string; features: string; icon: ReactNode; soon?: boolean }[] = [
   { id: "home_bakery", title: "Home bakery", blurb: "Custom cakes, tea-time boxes, advance payments", features: "Cake details, reference photos, pickup slots, daily capacity", icon: <CakeSlice /> },
   { id: "restaurant", title: "Restaurant", blurb: "Dine-in, takeaway and delivery", features: "Tables, reservations, kitchen screen, waiter alerts", icon: <UtensilsCrossed /> },
-  { id: "general", title: "Shop", blurb: "Kiryana, clothing, gifts", features: "Coming soon", icon: <Store />, soon: true },
+  { id: "general", title: "General store", blurb: "Kiryana, household and everyday goods", features: "Orders, stock per item, delivery, udhaar (credit) tracking", icon: <Store /> },
 ];
 
 function SignupPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const store = useStore();
   const { mode } = useDataSource();
   const [step, setStep] = useState<1 | 2>(1);
   const [biz, setBiz] = useState<BizType | null>(null);
@@ -44,6 +46,7 @@ function SignupPage() {
       await openOwnerSession(mode);
       await provisionBusiness(mode, account);
       saveAccount(account);
+      if (mode === "mock" && store.biz !== biz) store.setBiz(biz);
       qc.clear(); // drop the previous business's cached data so the dashboard never flashes it
       void navigate({ to: "/app" });
     } catch {
@@ -84,7 +87,7 @@ function SignupPage() {
           <form className="mt-5 grid gap-4" onSubmit={submit}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Your name" id="username"><input id="username" required autoComplete="name" value={f.username} onChange={set("username")} className={INPUT} placeholder="Ayesha Khan" /></Field>
-              <Field label="Business name" id="businessName"><input id="businessName" required value={f.businessName} onChange={set("businessName")} className={INPUT} placeholder={biz === "restaurant" ? "Karahi Corner" : "Meetha Ghar Bakes"} /></Field>
+              <Field label="Business name" id="businessName"><input id="businessName" required value={f.businessName} onChange={set("businessName")} className={INPUT} placeholder={biz === "restaurant" ? "Karahi Corner" : biz === "general" ? "Noor General Store" : "Meetha Ghar Bakes"} /></Field>
             </div>
             <Field label="Email" id="email"><input id="email" type="email" required autoComplete="email" value={f.email} onChange={set("email")} className={INPUT} placeholder="you@example.com" /></Field>
             <div className="grid gap-4 sm:grid-cols-2">
